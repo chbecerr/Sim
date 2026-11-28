@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FreshMart City Sim</title>
+  <meta name="description" content="A living isometric simulation of a neighborhood grocery store on a busy city street — every hour of the day.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+</head>
+<body>
+  <canvas id="view" aria-label="Isometric view of the grocery store and street"></canvas>
+
+  <header id="topbar">
+    <div class="brand"><span class="logo">🛒</span><div><b>FreshMart</b><small>City Sim</small></div></div>
+    <div class="clock"><div id="time">--:--</div><div id="date"></div></div>
+    <div id="weather" class="weather"></div>
+    <div id="openStatus" class="status">…</div>
+    <div class="controls">
+      <div id="speed" class="seg" role="group" aria-label="Simulation speed">
+        <button data-s="pause" title="Pause (Space)">⏸</button>
+        <button data-s="1" title="1 sim-minute per second (1)">1×</button>
+        <button data-s="3" title="(2)">3×</button>
+        <button data-s="10" title="(3)">10×</button>
+        <button data-s="30" title="(4)">30×</button>
+        <button data-s="60" title="1 sim-hour per second (5)">60×</button>
+      </div>
+      <select id="jump" title="Skip to a time of day">
+        <option value="">⏩ Skip to…</option>
+        <option value="300">5:00 Garbage pickup</option>
+        <option value="400">6:40 Before opening</option>
+        <option value="510">8:30 Morning rush</option>
+        <option value="735">12:15 Lunch</option>
+        <option value="960">16:00 After school</option>
+        <option value="1065">17:45 Evening peak</option>
+        <option value="1230">20:30 Night</option>
+        <option value="1370">22:50 Closing time</option>
+        <option value="90">1:30 Night crew</option>
+      </select>
+      <select id="wx" title="Weather">
+        <option value="auto">🌦️ Auto weather</option>
+        <option value="clear">☀️ Clear</option>
+        <option value="cloudy">☁️ Cloudy</option>
+        <option value="rain">🌧️ Rain</option>
+        <option value="storm">⛈️ Storm</option>
+        <option value="snow">🌨️ Snow</option>
+        <option value="fog">🌫️ Fog</option>
+      </select>
+    </div>
+  </header>
+
+  <aside id="stats">
+    <nav id="tabs">
+      <button data-t="store" class="on">Store</button>
+      <button data-t="inv">Stock</button>
+      <button data-t="staff">Staff</button>
+      <button data-t="street">Street</button>
+      <button data-t="log">Log</button>
+    </nav>
+    <div id="statBody"></div>
+  </aside>
+
+  <aside id="inspector" class="hidden"></aside>
+
+  <div id="ticker" aria-live="polite"></div>
+
+  <div id="toolbar">
+    <button id="tgPanel" title="Show/hide the stats panel">📊</button>
+    <button id="tgLabels" title="Name labels (L)">🏷️ Labels</button>
+    <button id="tgWalls" title="Cut away walls (C)">🧱 Cutaway</button>
+    <button id="tgFollow" title="Camera follows selection (F)">📍 Follow</button>
+    <button id="tgRandom" title="Pick a random shopper to follow (R)">🎲 Random shopper</button>
+  </div>
+  <div id="help">Drag to pan · Scroll / pinch to zoom · Click people, cars, shelves &amp; more</div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
