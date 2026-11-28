@@ -68,7 +68,7 @@ select { border: 0; background: rgba(0,0,0,0.06); padding: 8px 10px; border-radi
   position: fixed; z-index: 4; background: var(--panel); border-radius: var(--r); box-shadow: var(--shadow);
   backdrop-filter: blur(8px); overflow: auto; overscroll-behavior: contain;
 }
-#stats { left: 12px; top: 92px; width: 290px; max-height: calc(100vh - 170px); padding: 10px 12px 14px; }
+#stats { left: 12px; top: var(--top, 92px); width: 290px; max-height: calc(100vh - var(--top, 92px) - var(--tbh, 40px) - 44px); padding: 10px 12px 14px; }
 body.nostats #stats { display: none; }
 #tabs { display: flex; gap: 2px; margin-bottom: 10px; position: sticky; top: -10px; background: var(--panel); padding-top: 2px; z-index: 1; }
 #tabs button { flex: 1; border: 0; background: transparent; padding: 6px 2px; border-radius: 9px; font-weight: 800; font-size: 12px; cursor: pointer; color: var(--muted); }
@@ -110,7 +110,7 @@ h4 { margin: 12px 0 6px; font-size: 11px; text-transform: uppercase; letter-spac
 .log > div { font-size: 12px; padding: 4px 0; border-bottom: 1px dashed var(--line); display: flex; gap: 6px; font-weight: 600; }
 .log time, #ticker time { font-weight: 900; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
 
-#inspector { right: 12px; top: 92px; width: 320px; max-height: calc(100vh - 170px); padding: 12px 14px 14px; }
+#inspector { right: 12px; top: var(--top, 92px); width: 320px; max-height: calc(100vh - var(--top, 92px) - var(--tbh, 40px) - 44px); padding: 12px 14px 14px; }
 #inspector.hidden { display: none; }
 .ihead { display: flex; gap: 10px; align-items: center; }
 .ihead img { width: 64px; height: 64px; border-radius: 50%; box-shadow: 0 2px 0 rgba(0,0,0,0.12); flex: none; }
@@ -142,29 +142,29 @@ h4 { margin: 12px 0 6px; font-size: 11px; text-transform: uppercase; letter-spac
 
 /* ---- bottom */
 #ticker {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: 12px; z-index: 3;
+  position: fixed; left: calc(var(--tbw, 420px) + 24px); bottom: 12px; z-index: 3;
   background: var(--panel); border-radius: 14px; box-shadow: var(--shadow); padding: 6px 14px;
-  max-width: min(640px, calc(100vw - 340px)); font-size: 12.5px; font-weight: 700; pointer-events: none;
+  max-width: min(620px, calc(100vw - var(--tbw, 420px) - 36px)); font-size: 12.5px; font-weight: 700; pointer-events: none;
 }
 #ticker > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 1px 0; }
 #ticker > div:nth-child(2) { opacity: .7; } #ticker > div:nth-child(3) { opacity: .45; }
-#ticker:empty { display: none; }
+#ticker:empty, body.noticker #ticker { display: none; }
 #toolbar { position: fixed; left: 12px; bottom: 12px; z-index: 5; display: flex; gap: 6px; }
 #toolbar button { border: 0; background: var(--panel); box-shadow: var(--shadow); padding: 8px 12px; border-radius: 12px; font-weight: 800; font-size: 12.5px; cursor: pointer; }
 #toolbar button.on { background: var(--green); color: #fff; }
-#help { position: fixed; right: 14px; bottom: 14px; z-index: 3; font-size: 11.5px; font-weight: 800; color: rgba(255,255,255,0.85); text-shadow: 0 1px 2px rgba(0,0,0,0.6); pointer-events: none; }
+#help { position: fixed; right: 14px; bottom: calc(var(--tbh, 40px) + 18px); z-index: 3; font-size: 11.5px; font-weight: 800; color: rgba(255,255,255,0.85); text-shadow: 0 1px 2px rgba(0,0,0,0.6); pointer-events: none; }
 
 @media (max-width: 900px) {
   #topbar { gap: 8px 10px; padding: 8px 10px; left: 8px; right: 8px; top: 8px; }
   .controls { margin-left: 0; width: 100%; }
   .seg button { padding: 5px 6px; min-width: 30px; font-size: 12px; }
   select { padding: 6px 8px; font-size: 12px; }
-  #stats { top: auto; bottom: 60px; left: 8px; width: calc(100vw - 16px); max-height: 34vh; }
-  #inspector { top: auto; bottom: 60px; right: 8px; width: calc(100vw - 16px); max-height: 46vh; z-index: 6; }
+  #stats { top: auto; bottom: calc(var(--tbh, 40px) + 16px); left: 8px; width: calc(100vw - 16px); max-height: min(34vh, calc(100vh - var(--top, 92px) - var(--tbh, 40px) - 28px)); }
+  #inspector { top: auto; bottom: calc(var(--tbh, 40px) + 16px); right: 8px; width: calc(100vw - 16px); max-height: min(46vh, calc(100vh - var(--top, 92px) - var(--tbh, 40px) - 28px)); z-index: 6; }
   #ticker { display: none; }
   #help { display: none; }
   #toolbar { left: 8px; bottom: 8px; flex-wrap: wrap; }
-  body:not(.nostats) #inspector:not(.hidden) ~ #stats { display: none; }
+  body.inspecting #stats { display: none; }
   .brand small { display: none; }
 }
 @media (max-width: 600px) {

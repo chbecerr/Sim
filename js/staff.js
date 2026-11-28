@@ -199,8 +199,8 @@ export class Staff extends Person {
     const night = this.r.night;
     const pool = ['dairy', 'drinks', 'frozen', 'beer', 'pantry', 'canned', 'breakfast', 'baking', 'snacks', 'candy', 'household', 'personal', 'pet', 'baby'];
     if (!G.agents.some((a) => a.role === 'produce' && a.clockedIn && !a.goingHome)) pool.push('fruit', 'veg', 'flowers');
-    const cat = this.pickRestock(pool, night ? 0.97 : 0.6);
-    if (cat) return this.restock(cat, night ? 70 : 40, ['dairy', 'frozen', 'fruit', 'veg', 'beer', 'flowers'].includes(cat));
+    const cat = this.pickRestock(pool, night ? 0.97 : 0.75);
+    if (cat) return this.restock(cat, night ? 140 : 100, ['dairy', 'frozen', 'fruit', 'veg', 'beer', 'flowers'].includes(cat));
     // spills need attention
     if (this.handleSpill()) return;
     const r = Math.random();
@@ -214,8 +214,8 @@ export class Staff extends Person {
     }
   }
   b_produce() {
-    const cat = this.pickRestock(['fruit', 'veg', 'flowers'], 0.7);
-    if (cat) return this.restock(cat, 35, true);
+    const cat = this.pickRestock(['fruit', 'veg', 'flowers'], 0.8);
+    if (cat) return this.restock(cat, 90, true);
     const k = pick(['fruit', 'veg']), sp = pick(spots[k]);
     this.go(sp.x, sp.y, { fx: sp.fx, fy: sp.fy }).wait(rnd(0.5, 1.0), chance(0.5) ? 'mist' : 'stock', { status: chance(0.5) ? 'Misting the greens' : 'Culling bruised produce' });
   }
@@ -235,7 +235,7 @@ export class Staff extends Person {
     }
     const sp = pick(staffSpots.deli);
     this.go(sp.x, sp.y, { fx: 1, fy: 0 }).wait(rnd(0.4, 1.0), 'slice', { status: pick(['Prepping cold cuts', 'Roasting chickens', 'Wiping the counter', 'Restocking the display']) }).do(() => {
-      const k = inv.deli; const d = Math.min(6, k.back, k.cap - k.shelf); if (d > 0) { k.shelf += d; k.back -= d; }
+      const k = inv.deli; const d = Math.min(14, k.back, k.cap - k.shelf); if (d > 0) { k.shelf += d; k.back -= d; }
     });
   }
   b_baker() {
@@ -245,7 +245,7 @@ export class Staff extends Person {
       });
       const sp = pick(staffSpots.bakery);
       this.go(sp.x, sp.y, { fx: 1, fy: 0 }).wait(0.4, 'stock', { status: 'Shelving warm loaves' }).do(() => {
-        this.carry = null; const k = inv.bakery; k.shelf = Math.min(k.cap, k.shelf + 12);
+        this.carry = null; const k = inv.bakery; k.shelf = Math.min(k.cap, k.shelf + 24);
       });
     } else {
       const sp = pick(staffSpots.bakery);

@@ -27,6 +27,26 @@ if (params.has('zoom')) cam.zoom = cam.tzoom = +params.get('zoom');
 if (params.has('at')) { const [x, y] = params.get('at').split(',').map(Number); const p = [(x - y) * 32, (x + y) * 16]; cam.x = cam.tx = p[0]; cam.y = cam.ty = p[1]; }
 syncToggles();
 
+// keep panels clear of the (possibly wrapping) top bar and bottom toolbar
+function layout() {
+  const top = document.getElementById('topbar').getBoundingClientRect();
+  const tb = document.getElementById('toolbar').getBoundingClientRect();
+  const st = document.documentElement.style;
+  st.setProperty('--top', Math.round(top.bottom + 10) + 'px');
+  st.setProperty('--tbw', Math.round(tb.right) + 'px');
+  document.body.classList.toggle('noticker', window.innerWidth - tb.right < 300);
+  const tk = document.getElementById('ticker').getBoundingClientRect();
+  const tkTop = tk.height ? tk.top : Infinity;
+  st.setProperty('--tbh', Math.round(window.innerHeight - Math.min(tb.top, tkTop) - 12) + 'px');
+}
+layout();
+const insp = document.getElementById('inspector');
+new MutationObserver(() => document.body.classList.toggle('inspecting', !insp.classList.contains('hidden'))).observe(insp, { attributes: true, attributeFilter: ['class'] });
+new ResizeObserver(layout).observe(document.getElementById('topbar'));
+new ResizeObserver(layout).observe(document.getElementById('toolbar'));
+new ResizeObserver(layout).observe(document.getElementById('ticker'));
+window.addEventListener('resize', layout);
+
 // switching scenes reloads the page, carrying over the clock and speed
 document.getElementById('scene').addEventListener('click', (e) => {
   const b = e.target.closest('button');

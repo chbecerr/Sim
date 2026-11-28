@@ -5,8 +5,8 @@ import { clock, rndi } from './util.js';
 
 export const inv = {};
 for (const k in CATS) {
-  const cap = { deli: 70, bakery: 60, flowers: 30, beer: 90 }[k] || 110;
-  inv[k] = { shelf: cap * (0.6 + Math.random() * 0.35), cap, back: cap * 1.4, backCap: cap * 3, sold: 0, oos: 0 };
+  const cap = { deli: 110, bakery: 100, flowers: 40, beer: 140 }[k] || 170;
+  inv[k] = { shelf: cap * (0.6 + Math.random() * 0.35), cap, back: cap * 3, backCap: cap * 6, sold: 0, oos: 0 };
 }
 export const ratio = (k) => inv[k].shelf / inv[k].cap;
 
@@ -63,14 +63,16 @@ export const DELIVERIES = [
   { at: 7 * 60 + 50, name: 'Moo Dairy Co.', color: '#4a90d9', cats: { dairy: 1, frozen: 0.6 } },
   { at: 10 * 60 + 15, name: 'FizzCo Beverages', color: '#e0463a', cats: { drinks: 1, beer: 0.8 } },
   { at: 13 * 60 + 40, name: 'Metro Distribution', color: '#7a5cc7', cats: { pantry: 1, canned: 1, breakfast: 1, baking: 0.8, snacks: 1, candy: 0.7 } },
+  { at: 6 * 60 + 50, name: 'Harbor Fresh Meats', color: '#b84a3a', cats: { deli: 1 } },
   { at: 16 * 60 + 10, name: 'Harbor Fresh Meats', color: '#b84a3a', cats: { deli: 1 } },
+  { at: 15 * 60 + 20, name: 'Green Valley Farms', color: '#4caf50', cats: { fruit: 1, veg: 1, flowers: 0.4 } },
   { at: 21 * 60 + 30, name: 'Metro Distribution', color: '#7a5cc7', cats: { household: 1, personal: 1, pet: 1, baby: 1, snacks: 0.6, drinks: 0.5 } },
 ];
 
 export function receive(cats, frac) {
   for (const k in cats) {
     const it = inv[k];
-    it.back = Math.min(it.backCap, it.back + it.cap * cats[k] * frac * 1.2);
+    it.back = Math.min(it.backCap, it.back + it.cap * cats[k] * frac * 3);
   }
 }
 
@@ -88,6 +90,9 @@ export const ROSTER = [
   { role: 'guard', name: 'Officer Kowalczyk', start: hm(9, 30), end: hm(21, 30) },
   { role: 'cashier', name: 'Jade', start: hm(11, 0), end: hm(19, 30), lane: 2 },
   { role: 'stocker', name: 'Luis', start: hm(13, 30), end: hm(22, 0) },
+  { role: 'stocker', name: 'Tomasz', start: hm(9, 30), end: hm(18, 0) },
+  { role: 'produce', name: 'Femi', start: hm(13, 0), end: hm(21, 30) },
+  { role: 'baker', name: 'Pierre', start: hm(11, 30), end: hm(19, 30) },
   { role: 'deli', name: 'Keiko', start: hm(14, 0), end: hm(21, 0) },
   { role: 'manager', name: 'Marcus', start: hm(14, 30), end: hm(23, 30), title: 'Assistant Manager' },
   { role: 'cashier', name: 'Hannah', start: hm(14, 45), end: hm(23, 15), lane: 0 },

@@ -20,7 +20,7 @@ It's a static site with plain HTML, Canvas 2D and ES modules, and no build step.
   - When lines get long, the manager opens a lane.
 - Deli and bakery are served by clerks. The baker bakes fresh loaves early in the morning. Produce gets misted.
 - Inventory is tracked per category on the shelves and in the back room. Supplier trucks (produce, dairy, beverages, bakery, meat, dry goods) arrive on a schedule in the back alley. Drivers wheel pallets in, and stock clerks restock the shelves.
-- An 18-person staff roster runs shifts across the whole day. Staff commute in, change into uniform at the lockers, take breaks, close lanes and clock out. The night crew stocks shelves, and the cleaner mops the floor and leaves a wet trail.
+- An 21-person staff roster runs shifts across the whole day. Staff commute in, change into uniform at the lockers, take breaks, close lanes and clock out. The night crew stocks shelves, and the cleaner mops the floor and leaves a wet trail.
 - Hours are 7 AM to 11 PM, with "store closes in 15 minutes" announcements. Customers who arrive early wait outside for opening. Late arrivals find the doors locked.
 
 **The street**
