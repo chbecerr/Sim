@@ -101,10 +101,7 @@ At 1×, one simulated minute passes per real second.
 
 ## Publishing with GitHub Pages
 
-There are two ways to publish:
-
-1. **GitHub Actions (included):** In **Settings → Pages**, set **Source** to **GitHub Actions**. After that, every push runs `.github/workflows/pages.yml`, which deploys the site.
-2. **From a branch:** In **Settings → Pages**, choose **Deploy from a branch** and pick the branch and the `/ (root)` folder. The `.nojekyll` file makes sure the files are served exactly as they are.
+The site is published from a branch: **Settings → Pages → Deploy from a branch**, using the `/ (root)` folder. The `.nojekyll` file makes sure the files are served exactly as they are. There's no build step, so every push goes live within a minute or so.
 
 ## Code layout
 
