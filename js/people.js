@@ -192,7 +192,7 @@ export class Person {
     const d = Math.hypot(dx, dy);
     const step = this.speedNow() * dt;
     // wait at the kerb for the walk signal
-    if (!inRoad(this.y) && d > 0.01) {
+    if (!G.noRoads && !inRoad(this.y) && d > 0.01) {
       const ny = this.y + (dy / d) * 0.45;
       if (inRoad(ny) && !pedWalk() && !this.jaywalk) { this.setFace(dx / d, dy / d); this.anim = 'idle'; this.status = this.status || 'Waiting to cross'; return false; }
     }

@@ -1,31 +1,41 @@
-// Boot, main loop and input handling.
+// Boot, main loop and input handling shared by every scene.
 import { G } from './config.js';
-import { clamp } from './util.js';
-import { buildWorld } from './world.js';
-import { initSim, advance, jumpTo, setWeather } from './sim.js';
-import { initRender, render, cam, pickAt, clampCamera } from './render.js';
-import { initUI, updateHUD, syncToggles, pickRandom } from './ui.js';
+import { clamp, clock } from './util.js';
+
+const params = new URLSearchParams(location.search);
+const sceneId = params.get('scene') === 'office' ? 'office' : 'grocery';
+const S = sceneId === 'office' ? await import('./office/scene.js') : await import('./grocery.js');
+const { cam, pickAt, clampCamera, advance, render, updateHUD, syncToggles, pickRandom, jumpTo, setWeather } = S;
 
 const canvas = document.getElementById('view');
 if (window.innerWidth < 760) document.body.classList.add('nostats');
-buildWorld();
-initRender(canvas);
+document.body.dataset.scene = sceneId;
+for (const b of document.querySelectorAll('#scene button')) b.classList.toggle('on', b.dataset.scene === sceneId);
 
 // start at the visitor's local time of day, today's date
 const now = new Date();
-const params = new URLSearchParams(location.search);
 let startMin = now.getHours() * 60 + now.getMinutes();
 if (params.has('t')) { const [h, m] = params.get('t').split(':').map(Number); startMin = (h || 0) * 60 + (m || 0); }
-initSim(now, startMin);
+S.init(canvas, now, startMin, {
+  speed: (s) => { if (s === 'pause') G.paused = !G.paused; else { G.paused = false; G.speed = +s; } syncToggles(); },
+  jump: (m) => jumpTo(m),
+  weather: (w) => setWeather(w),
+});
 if (params.has('speed')) G.speed = +params.get('speed') || 1;
 if (params.has('wx')) { setWeather(params.get('wx')); advance(30); }
 if (params.has('zoom')) cam.zoom = cam.tzoom = +params.get('zoom');
 if (params.has('at')) { const [x, y] = params.get('at').split(',').map(Number); const p = [(x - y) * 32, (x + y) * 16]; cam.x = cam.tx = p[0]; cam.y = cam.ty = p[1]; }
+syncToggles();
 
-initUI({
-  speed: (s) => { if (s === 'pause') G.paused = !G.paused; else { G.paused = false; G.speed = +s; } syncToggles(); },
-  jump: (m) => jumpTo(m),
-  weather: (w) => setWeather(w),
+// switching scenes reloads the page, carrying over the clock and speed
+document.getElementById('scene').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b || b.dataset.scene === sceneId) return;
+  const q = new URLSearchParams();
+  if (b.dataset.scene !== 'grocery') q.set('scene', b.dataset.scene);
+  q.set('t', clock(G.minute));
+  if (G.speed !== 1) q.set('speed', G.speed);
+  location.search = q.toString();
 });
 
 G.rt = 0;
@@ -144,5 +154,4 @@ window.addEventListener('keydown', (e) => {
 });
 
 // expose for debugging in the console
-import { prof } from './render.js';
-window.SIM = { G, cam, prof, perf: () => (fpsN ? fpsAcc / fpsN : 0) };
+window.SIM = { G, cam, prof: S.prof, scene: sceneId, perf: () => (fpsN ? fpsAcc / fpsN : 0) };

@@ -131,7 +131,7 @@ export function drawPerson(ctx, p) {
   const flip = sdx < -0.05 ? -1 : 1;
   const anim = p.anim;
   const t = tNow();
-  const sit = anim === 'sit';
+  const sit = anim === 'sit' || (anim && anim.startsWith('sit'));
   const w = p.moving ? Math.sin(p.walkPhase) : 0;
   const bob = p.moving ? Math.abs(Math.cos(p.walkPhase)) * 1.0 : 0;
   ctx.save();
@@ -148,6 +148,13 @@ export function drawPerson(ctx, p) {
   const torsoCol = L.coat || L.shirt;
   const pants = L.pants;
 
+  // office chair under a seated person
+  if (p.chair && sit) {
+    ell(ctx, 0, -0.5, 8, 2.6, '#2b2b33', null);
+    line(ctx, 0, -1, 0, hipY + 2, '#444', 2);
+    rrect(ctx, -7, hipY + 1, 14, 3.5, 2, p.chairColor || '#3a3f4b');
+    if (front) { rrect(ctx, -11, hipY - 15, 12, 15, 3, p.chairColor || '#3a3f4b'); line(ctx, -5, hipY, -2, hipY + 2, '#333', 1.4); }
+  }
   // umbrella stick behind
   const umb = p.umbrella && !p.indoor;
   // backpack (behind when facing camera)
@@ -156,11 +163,12 @@ export function drawPerson(ctx, p) {
 
   // legs
   if (sit) {
-    rrect(ctx, -4.5, hipY - 2, 9, 4, 2, pants);
-    rrect(ctx, 3, hipY - 1, 3.5, 8.5, 1.5, pants);
-    rrect(ctx, -1.5, hipY - 1, 3.5, 8.5, 1.5, shade(pants, -0.1));
-    ell(ctx, 5, -0.8, 2.6, 1.4, L.shoes);
-    ell(ctx, 0.5, -0.8, 2.6, 1.4, L.shoes);
+    // thighs forward, shins down
+    rrect(ctx, 2.5, hipY + 1, 3.4, -hipY - 2, 1.5, shade(pants, -0.12));
+    rrect(ctx, 6.5, hipY + 1, 3.4, -hipY - 2, 1.5, pants);
+    rrect(ctx, -3, hipY - 2.5, 12.5, 4.8, 2.2, pants);
+    ell(ctx, 4.8, -0.9, 2.6, 1.4, L.shoes);
+    ell(ctx, 8.8, -0.9, 2.6, 1.4, L.shoes);
   } else {
     const legs = [[-2.5 - w * 2.4, Math.max(0, w) * 1.5, shade(pants, -0.12)], [2.5 + w * 2.4, Math.max(0, -w) * 1.5, pants]];
     for (const [lx, lift, c] of legs) {
@@ -223,6 +231,9 @@ export function drawPerson(ctx, p) {
   if (L.hairStyle !== 'afro') drawHair(ctx, L, hy, r, front);
   drawHat(ctx, L, hy, r, front, 1);
 
+  if (p.chair && sit && !front) rrect(ctx, -9, hipY - 15, 13, 15, 3, p.chairColor || '#3a3f4b');
+  if (L.headset) { ctx.beginPath(); ctx.arc(0, hy - 1, r + 0.8, Math.PI * 1.1, Math.PI * 1.9); ctx.strokeStyle = '#222'; ctx.lineWidth = 1.4; ctx.stroke(); ell(ctx, front ? -r : r * 0.6, hy, 1.6, 2.2, '#222', null); }
+  if (L.lanyard && front) { line(ctx, -2.5, shY + 1, 0, shY + 7, L.lanyard, 1); line(ctx, 2.5, shY + 1, 0, shY + 7, L.lanyard, 1); rrect(ctx, -1.6, shY + 7, 3.2, 4, 0.6, '#fff', OUT, 0.5); }
   // carried things in front
   if (carry && front) drawCarry(ctx, carry, shY, t, true);
   if (L.guitar && front) { ell(ctx, -1, shY + 9, 6, 5, '#c9813a'); ell(ctx, -1, shY + 9, 1.6, 1.6, '#3a2010', null); line(ctx, 3, shY + 7, 11, shY - 2, '#5a3a1a', 2); }
@@ -273,6 +284,13 @@ function armPose(p, anim, t, shY, sw) {
     case 'wave': return [back, [8 + Math.sin(t * 10) * 2, shY - 9]];
     case 'guitar': return [[-4, shY + 8], [5, shY + 9 + Math.sin(t * 14)]];
     case 'sit': return [[-6, shY + 10], [6, shY + 10]];
+    case 'sittype': return [[-3 + Math.sin(t * 11) * 1.2, shY + 7], [8 + Math.sin(t * 9) * 1.5, shY + 7 + Math.cos(t * 12)]];
+    case 'sittalk': return [[-6, shY + 10], [8, shY + 6 + Math.sin(t * 5) * 2]];
+    case 'sitphone': case 'phone': return [[-6, shY + 10], [4, shY - 5]];
+    case 'siteat': return [[-6, shY + 10], [5 + Math.sin(t * 3) * 1, shY + 2 + Math.abs(Math.sin(t * 3)) * 6]];
+    case 'sitread': return [[-2, shY + 8], [5, shY + 8]];
+    case 'present': return [back, [11, shY - 4 + Math.sin(t * 2) * 2]];
+    case 'drink': return [back, [4, shY + 1]];
   }
   if (p.carry) return [[-6, shY + 9], [6, shY + 9]];
   if (p.umbrella && !p.indoor) return [back, [3, shY + 4]];
@@ -286,6 +304,14 @@ function drawCarry(ctx, c, shY, t, front) {
     text(ctx, '📦', 0, shY + 9, { size: 7 });
     return;
   }
+  if (c.laptop) { rrect(ctx, -6, shY + 5, 12, 8, 1, '#9aa3ad'); return; }
+  if (c.cup) { rrect(ctx, 5, shY + 7, 3.2, 4, 0.8, '#fff'); return; }
+  if (c.cake) { rrect(ctx, -7, shY + 5, 14, 3, 1, '#ddd'); rrect(ctx, -5, shY - 1, 10, 6, 1.5, '#f8bbd0'); line(ctx, 0, shY - 1, 0, shY - 5, '#ffd54f', 1.2); return; }
+  if (c.food) { rrect(ctx, 3, shY + 6, 6, 5, 1, c.food); return; }
+  if (c.can) { rrect(ctx, 6, shY + 2, 3, 9, 1, '#4fc3f7'); line(ctx, 7.5, shY + 2, 7.5, shY - 3, '#81d4fa', 1.4); return; }
+  if (c.vacuum) { rrect(ctx, 6, shY + 9, 6, 9, 2, '#d32f2f'); line(ctx, 8, shY + 9, 13, -1, '#555', 1.4); return; }
+  if (c.flashlight) { rrect(ctx, 6, shY + 8, 6, 2.4, 1, '#333'); return; }
+  if (c.papers) { rrect(ctx, 3, shY + 6, 7, 5, 0.5, '#fff'); return; }
   if (c.tray) { rrect(ctx, -8, shY + 6, 16, 3, 1, '#9e9e9e'); for (let i = -1; i <= 1; i++) ell(ctx, i * 4.5, shY + 4.5, 2.3, 1.6, '#d79b52'); return; }
   if (c.trash) { ell(ctx, 7, shY + 12, 4.5, 5.5, '#222'); return; }
   if (c.cardboard) { rrect(ctx, -7, shY + 2, 14, 12, 0.5, '#c8a06a'); return; }

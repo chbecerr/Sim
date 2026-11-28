@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>FreshMart City Sim</title>
-  <meta name="description" content="A living isometric simulation of a neighborhood grocery store on a busy city street — every hour of the day.">
+  <title>City Life Sim</title>
+  <meta name="description" content="Living isometric simulations of city places — a neighborhood grocery store and a downtown office floor — every hour of the day.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
@@ -15,10 +15,14 @@
   <canvas id="view" aria-label="Isometric view of the grocery store and street"></canvas>
 
   <header id="topbar">
-    <div class="brand"><span class="logo">🛒</span><div><b>FreshMart</b><small>City Sim</small></div></div>
+    <div class="brand"><span class="logo" id="brandLogo">🛒</span><div><b id="brandName">FreshMart</b><small>City Sim</small></div></div>
     <div class="clock"><div id="time">--:--</div><div id="date"></div></div>
     <div id="weather" class="weather"></div>
     <div id="openStatus" class="status">…</div>
+    <div id="scene" class="seg scene" role="group" aria-label="Choose a setting">
+      <button data-scene="grocery" title="Neighborhood grocery store on a city street">🛒 Grocery</button>
+      <button data-scene="office" title="A floor in a downtown office tower">🏢 Office</button>
+    </div>
     <div class="controls">
       <div id="speed" class="seg" role="group" aria-label="Simulation speed">
         <button data-s="pause" title="Pause (Space)">⏸</button>
