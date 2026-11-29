@@ -30,6 +30,8 @@ export const STOP_E = 19.65; // eastbound vehicles stop with front at x <= this
 export const ROAD_X0 = -20, ROAD_X1 = 68;
 
 export const STORE_OPEN = 7 * 60, STORE_CLOSE = 23 * 60;
+// live opening hours for the grocery (changed from the Manage tab)
+export const HOURS = { open: STORE_OPEN, close: STORE_CLOSE };
 
 // Global mutable game state, filled in by the modules.
 export const G = {

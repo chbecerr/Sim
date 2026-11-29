@@ -1,5 +1,5 @@
 // Store state: inventory, checkouts, statistics, event log.
-import { G, STORE_OPEN, STORE_CLOSE } from './config.js';
+import { G, HOURS } from './config.js';
 import { CATS } from './data.js';
 import { clock, rndi } from './util.js';
 
@@ -32,12 +32,13 @@ export const laneOpen = (l) => l.cashier && l.cashier.atStation && !l.closing;
 
 export const stats = { today: null, yesterday: null, days: [] };
 function freshDay() {
-  return { revenue: 0, tx: 0, customers: 0, items: 0, mood: 0, moodN: 0, oos: 0, turnedAway: 0, hourly: new Array(24).fill(0), hourlyRev: new Array(24).fill(0), peakInside: 0, deliveries: 0 };
+  return { labor: 0, revenue: 0, tx: 0, customers: 0, items: 0, mood: 0, moodN: 0, oos: 0, turnedAway: 0, hourly: new Array(24).fill(0), hourlyRev: new Array(24).fill(0), peakInside: 0, deliveries: 0 };
 }
 stats.today = freshDay();
 
 export function rollDay() {
   const t = stats.today;
+  G.hooks.dayEnd?.(t);
   if (t.tx > 0) {
     stats.days.push(t);
     log(`📊 Day closed: ${t.customers} shoppers, revenue $${t.revenue.toFixed(0)}, avg basket $${(t.revenue / Math.max(1, t.tx)).toFixed(2)}`, 'day');
@@ -46,7 +47,7 @@ export function rollDay() {
   stats.today = freshDay();
 }
 
-export function isOpen(min = G.minute) { return min >= STORE_OPEN && min < STORE_CLOSE; }
+export function isOpen(min = G.minute) { return G.drill ? false : min >= HOURS.open && min < HOURS.close; }
 
 export function log(msg, kind = 'info') {
   G.log.unshift({ t: G.minute, day: G.day, msg, kind });
@@ -85,18 +86,21 @@ export const ROSTER = [
   { role: 'manager', name: 'Dana', start: hm(6, 30), end: hm(15, 30), title: 'Store Manager' },
   { role: 'cashier', name: 'Tyrell', start: hm(6, 45), end: hm(15, 0), lane: 0 },
   { role: 'deli', name: 'Sal', start: hm(7, 30), end: hm(15, 30) },
-  { role: 'cashier', name: 'Priyanka', start: hm(9, 0), end: hm(17, 30), lane: 1 },
+  { role: 'cashier', name: 'Priyanka', start: hm(9, 0), end: hm(17, 30), lane: 1 , tier: 1 },
   { role: 'porter', name: 'Benny', start: hm(9, 0), end: hm(17, 0) },
   { role: 'guard', name: 'Officer Kowalczyk', start: hm(9, 30), end: hm(21, 30) },
-  { role: 'cashier', name: 'Jade', start: hm(11, 0), end: hm(19, 30), lane: 2 },
+  { role: 'cashier', name: 'Jade', start: hm(11, 0), end: hm(19, 30), lane: 2 , tier: 1 },
   { role: 'stocker', name: 'Luis', start: hm(13, 30), end: hm(22, 0) },
-  { role: 'stocker', name: 'Tomasz', start: hm(9, 30), end: hm(18, 0) },
-  { role: 'produce', name: 'Femi', start: hm(13, 0), end: hm(21, 30) },
+  { role: 'stocker', name: 'Tomasz', start: hm(9, 30), end: hm(18, 0) , tier: 1 },
+  { role: 'produce', name: 'Femi', start: hm(13, 0), end: hm(21, 30) , tier: 1 },
   { role: 'baker', name: 'Pierre', start: hm(11, 30), end: hm(19, 30) },
-  { role: 'deli', name: 'Keiko', start: hm(14, 0), end: hm(21, 0) },
+  { role: 'deli', name: 'Keiko', start: hm(14, 0), end: hm(21, 0) , tier: 1 },
   { role: 'manager', name: 'Marcus', start: hm(14, 30), end: hm(23, 30), title: 'Assistant Manager' },
   { role: 'cashier', name: 'Hannah', start: hm(14, 45), end: hm(23, 15), lane: 0 },
-  { role: 'cashier', name: 'Oscar', start: hm(16, 0), end: hm(21, 30), lane: 1 },
+  { role: 'cashier', name: 'Oscar', start: hm(16, 0), end: hm(21, 30), lane: 1 , tier: 1 },
+  { role: 'cashier', name: 'Rohan', start: hm(8, 0), end: hm(14, 30), lane: 2, tier: 2 },
+  { role: 'cashier', name: 'Ines', start: hm(15, 0), end: hm(22, 30), lane: 2, tier: 2 },
+  { role: 'stocker', name: 'Kofi', start: hm(11, 0), end: hm(19, 30), tier: 2 },
   { role: 'stocker', name: 'Wendell', start: hm(22, 0), end: hm(6, 30), night: true },
   { role: 'cleaner', name: 'Imani', start: hm(22, 30), end: hm(6, 0), night: true },
   { role: 'stocker', name: 'Gus', start: hm(23, 0), end: hm(7, 0), night: true },

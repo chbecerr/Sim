@@ -1,10 +1,11 @@
 // Office scene renderer.
 import { G, HW, HH } from '../config.js';
-import { clamp, rgb, rgba, rnd, mix } from '../util.js';
+import { clamp, rgb, rgba, vrnd, vrand, mix } from '../util.js';
 import { P, OUT, ell, rrect, text, poly, line, drawPerson, personBounds, drawDog } from '../draw.js';
 import { W, ambient, skyColors, daylight } from '../clock.js';
 import { fixtures, walls, seats, rooms, zones, S, PLATE, roomAt, zoneAt } from './layout.js';
 import { O } from './sim.js';
+import { drawHeat } from '../features.js';
 import { drawTile, drawWall, drawFixture, drawChair, drawTower, drawLow, drawFacade, drawGondola, TOWERS, LOW, deskOn } from './art.js';
 
 export const cam = { x: 0, y: 0, zoom: 1, tx: 0, ty: 0, tzoom: 1 };
@@ -130,9 +131,9 @@ function topoSort(list) {
 
 // ---------------------------------------------------------------- frame
 const rain = [], snow = [], clouds = [];
-for (let i = 0; i < 420; i++) rain.push({ x: Math.random(), y: Math.random(), s: rnd(0.7, 1.3) });
-for (let i = 0; i < 300; i++) snow.push({ x: Math.random(), y: Math.random(), s: rnd(0.5, 1.5), p: rnd(0, 6) });
-for (let i = 0; i < 9; i++) clouds.push({ x: Math.random() * 1.4 - 0.2, y: rnd(0.05, 0.55), s: rnd(0.6, 1.5), v: rnd(0.004, 0.01) });
+for (let i = 0; i < 420; i++) rain.push({ x: vrand(), y: vrand(), s: vrnd(0.7, 1.3) });
+for (let i = 0; i < 300; i++) snow.push({ x: vrand(), y: vrand(), s: vrnd(0.5, 1.5), p: vrnd(0, 6) });
+for (let i = 0; i < 9; i++) clouds.push({ x: vrand() * 1.4 - 0.2, y: vrnd(0.05, 0.55), s: vrnd(0.6, 1.5), v: vrnd(0.004, 0.01) });
 
 export function render(dtReal) {
   const night = 1 - daylight();
@@ -164,6 +165,7 @@ export function render(dtReal) {
   drawFacade(ctx, night);
   for (const b of LOW) drawLow(ctx, b, night);
   drawGround(view);
+  drawHeat(ctx, P);
   // selection ring
   const s = G.selected;
   if (s && s.x !== undefined && s.cls === 'person' && !s.hidden) { const [sx, sy] = P(s.x, s.y); const pulse = 1 + Math.sin(G.rt * 5) * 0.08; ell(ctx, sx, sy, 15 * pulse, 7 * pulse, 'rgba(255,214,0,0.25)', '#ffd600', 2); }
@@ -310,13 +312,13 @@ function drawWeather(dt) {
     const n = Math.floor(rain.length * W.rain);
     ctx.strokeStyle = `rgba(200,215,240,${0.35 + W.rain * 0.25})`; ctx.lineWidth = dpr;
     ctx.beginPath();
-    for (let i = 0; i < n; i++) { const r = rain[i]; r.y += dt * 1.6 * r.s * sp; if (r.y > 1) { r.y -= 1; r.x = Math.random(); } const x = r.x * Wd, y = r.y * Hd; ctx.moveTo(x, y); ctx.lineTo(x - W.wind * 4 * dpr, y + 14 * dpr * r.s); }
+    for (let i = 0; i < n; i++) { const r = rain[i]; r.y += dt * 1.6 * r.s * sp; if (r.y > 1) { r.y -= 1; r.x = vrand(); } const x = r.x * Wd, y = r.y * Hd; ctx.moveTo(x, y); ctx.lineTo(x - W.wind * 4 * dpr, y + 14 * dpr * r.s); }
     ctx.stroke();
   }
   if (W.snow > 0.03) {
     const n = Math.floor(snow.length * W.snow);
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    for (let i = 0; i < n; i++) { const s = snow[i]; s.y += dt * 0.12 * s.s * sp; s.p += dt * 2; if (s.y > 1) { s.y -= 1; s.x = Math.random(); } ctx.beginPath(); ctx.arc(((s.x + Math.sin(s.p) * 0.01) % 1) * Wd, s.y * Hd, (1 + s.s) * dpr, 0, 7); ctx.fill(); }
+    for (let i = 0; i < n; i++) { const s = snow[i]; s.y += dt * 0.12 * s.s * sp; s.p += dt * 2; if (s.y > 1) { s.y -= 1; s.x = vrand(); } ctx.beginPath(); ctx.arc(((s.x + Math.sin(s.p) * 0.01) % 1) * Wd, s.y * Hd, (1 + s.s) * dpr, 0, 7); ctx.fill(); }
   }
   ctx.restore();
 }

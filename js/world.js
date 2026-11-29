@@ -45,7 +45,7 @@ function addSpot(cat, tx, ty, fx, fy, fix) {
   spots[cat].push({ x: tx + 0.5, y: ty + 0.5, fx, fy, fix });
 }
 
-export function buildWorld() {
+export function buildWorld(opts = {}) {
   const S = L.store;
   // --- base ground
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
@@ -70,6 +70,12 @@ export function buildWorld() {
   setRect(L.passageX, S.y0, L.passageX + 1, S.y1, 'passage', 2);
   setRect(L.cafe.x0, L.cafe.y0, MAP_W - 1, L.cafe.y1, 'roof', 0);
 
+  if (opts.building) opts.building({ setRect, addFixture, addSpot, idx });
+  else buildStore(S);
+  buildOutdoorProps();
+}
+
+function buildStore(S) {
   // --- store shell
   setRect(S.x0, S.y0, S.x1, S.y1, 'wall', 0);
   setRect(S.x0 + 1, S.y0 + 1, S.x1 - 1, L.innerWallY - 1, 'backroom', 2);
@@ -180,6 +186,9 @@ export function buildWorld() {
     }
   }
 
+}
+
+function buildOutdoorProps() {
   // --- outdoor props (do not block walking unless noted)
   const P = (type, x, y, o = {}) => props.push({ type, x, y, ...o });
   // plaza
@@ -327,3 +336,4 @@ export function randomPublicSpot() {
   return { x: 17.5, y: 17.5 };
 }
 export const spotFor = (cat) => pick(spots[cat]);
+export { setRect, addFixture, addSpot, idx };

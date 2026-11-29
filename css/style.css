@@ -195,3 +195,42 @@ h4 { margin: 12px 0 6px; font-size: 11px; text-transform: uppercase; letter-spac
 .task { font-size: 12.5px; }
 .task small { display: block; font-size: 10.5px; color: var(--muted); font-weight: 700; }
 .roster h4 { margin: 10px 0 4px; }
+
+/* ---- shared features */
+#toolbar button i { font-style: normal; }
+#toolbar button.ico { padding: 8px 10px; }
+@media (max-width: 1200px) { #toolbar button span { display: none; } #toolbar button { padding: 8px 10px; } }
+@media (max-width: 600px) { #tgRandom::before { content: none !important; } #tgRandom { font-size: inherit !important; } }
+#caption {
+  position: fixed; left: 50%; top: calc(var(--top, 92px) + 4px); transform: translate(-50%, -8px); z-index: 7;
+  background: rgba(20, 18, 28, 0.82); color: #fff; padding: 8px 16px; border-radius: 999px; font-weight: 800; font-size: 14px;
+  opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; max-width: calc(100vw - 40px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#caption.show { opacity: 1; transform: translate(-50%, 0); }
+#toast {
+  position: fixed; left: 50%; bottom: calc(var(--tbh, 40px) + 24px); transform: translate(-50%, 10px); z-index: 9;
+  background: var(--panel); color: var(--ink); box-shadow: var(--shadow); padding: 9px 16px; border-radius: 12px; font-weight: 800; font-size: 13px;
+  opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; max-width: calc(100vw - 32px);
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+#recap { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center; background: rgba(15, 12, 25, 0.45); padding: 16px; }
+#recap.show { display: flex; }
+#recap .card { background: var(--panel); color: var(--ink); border-radius: 20px; box-shadow: var(--shadow); padding: 20px 22px; width: min(520px, 100%); max-height: calc(100vh - 32px); overflow: auto; }
+#recap .kicker { margin: 0; font-size: 11px; font-weight: 900; letter-spacing: 1.2px; text-transform: uppercase; color: var(--green); }
+#recap h2 { margin: 4px 0 12px; font-size: 22px; font-weight: 900; }
+#recap .kpis { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+#recap ul { list-style: none; padding: 0; margin: 0; }
+#recap li { font-size: 13px; padding: 4px 0; border-bottom: 1px dashed var(--line); font-weight: 600; }
+#recap .stand li span { margin-right: 6px; }
+#recap button { margin-top: 14px; width: 100%; border: 0; border-radius: 12px; padding: 10px; font-weight: 900; background: var(--green); color: #fff; cursor: pointer; }
+#replay { position: fixed; inset: 0; z-index: 11; display: flex; align-items: center; justify-content: center; background: rgba(15, 12, 25, 0.55); }
+#replay > div { background: var(--panel); padding: 18px 22px; border-radius: 16px; width: min(360px, 90vw); box-shadow: var(--shadow); }
+#replay b { display: block; margin-bottom: 8px; }
+.mrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 13px; font-weight: 800; }
+.mrow small { display: block; font-size: 10.5px; color: var(--muted); font-weight: 700; }
+.mrow select { max-width: 150px; }
+.mrow input { width: 18px; height: 18px; accent-color: var(--green); }
+.events { display: flex; flex-wrap: wrap; gap: 6px; }
+.events button { border: 0; background: rgba(0,0,0,0.07); padding: 7px 10px; border-radius: 10px; font-weight: 800; font-size: 12px; cursor: pointer; }
+.events button:hover { background: var(--green); color: #fff; }
+body[data-scene="diner"] { --green: #d6453d; --green-d: #a8302a; }

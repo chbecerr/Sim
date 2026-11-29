@@ -22,6 +22,7 @@
     <div id="scene" class="seg scene" role="group" aria-label="Choose a setting">
       <button data-scene="grocery" title="Neighborhood grocery store on a city street">🛒 Grocery</button>
       <button data-scene="office" title="A floor in a downtown office tower">🏢 Office</button>
+      <button data-scene="diner" title="A 24-hour corner diner">🍳 Diner</button>
     </div>
     <div class="controls">
       <div id="speed" class="seg" role="group" aria-label="Simulation speed">
@@ -63,6 +64,7 @@
       <button data-t="staff">Staff</button>
       <button data-t="street">Street</button>
       <button data-t="log">Log</button>
+      <button data-t="manage">Manage</button>
     </nav>
     <div id="statBody"></div>
   </aside>
@@ -73,10 +75,15 @@
 
   <div id="toolbar">
     <button id="tgPanel" title="Show/hide the stats panel">📊</button>
-    <button id="tgLabels" title="Name labels (L)">🏷️ Labels</button>
-    <button id="tgWalls" title="Cut away walls (C)">🧱 Cutaway</button>
-    <button id="tgFollow" title="Camera follows selection (F)">📍 Follow</button>
-    <button id="tgRandom" title="Pick a random shopper to follow (R)">🎲 Random shopper</button>
+    <button id="tgLabels" title="Name labels (L)"><i>🏷️</i><span> Labels</span></button>
+    <button id="tgWalls" title="Cut away walls (C)"><i>🧱</i><span> Cutaway</span></button>
+    <button id="tgFollow" title="Camera follows selection (F)"><i>📍</i><span> Follow</span></button>
+    <button id="tgRandom" title="Pick a random shopper to follow (R)"><i>🎲</i><span> Random shopper</span></button>
+    <button id="tgDirector" class="ico" title="Director mode: the camera follows interesting moments (V)">🎬</button>
+    <button id="tgHeat" class="ico" title="Heatmap of where people spent time today (H)">🔥</button>
+    <button id="tgSound" class="ico" title="Ambient sound">🔇</button>
+    <button id="tgRecap" class="ico" title="Recap of the day so far">📰</button>
+    <button id="tgShare" class="ico" title="Copy a link that rebuilds this exact day">🔗</button>
   </div>
   <div id="help">Drag to pan · Scroll / pinch to zoom · Click people, cars, shelves &amp; more</div>
   <script type="module" src="js/main.js"></script>

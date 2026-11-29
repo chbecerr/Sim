@@ -1,10 +1,11 @@
 // Office HUD: stats tabs, calendar, directory and inspector.
 import { G } from '../config.js';
-import { clock12, clock, clamp } from '../util.js';
+import { clock12, clock, clamp, vrand } from '../util.js';
 import { W, weatherIcon, weatherLabel, DOW, MONTH, sunTimes } from '../clock.js';
 import { drawPerson, drawDog } from '../draw.js';
 import { O, people, NIGHT, COMPANY, FLOOR } from './sim.js';
 import { rooms, S, DEPTS, zones } from './layout.js';
+import { renderManage } from '../features.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -17,9 +18,9 @@ export function initUI(h) {
   $('#brandName').textContent = 'Nimbus HQ';
   $('#brandLogo').textContent = '🏢';
   $('#help').innerHTML = 'Drag to pan · Scroll / pinch to zoom · Click people, desks, rooms, the elevators &amp; more';
-  $('#tgRandom').textContent = '🎲 Random person';
+  $('#tgRandom').innerHTML = '<i>🎲</i><span> Random person</span>';
   $('#jump').innerHTML = '<option value="">⏩ Skip to…</option>' + JUMPS.map(([m, l]) => `<option value="${m}">${l}</option>`).join('');
-  $('#tabs').innerHTML = ['floor:Floor', 'rooms:Calendar', 'people:People', 'log:Log'].map((s, i) => { const [k, l] = s.split(':'); return `<button data-t="${k}" class="${i ? '' : 'on'}">${l}</button>`; }).join('');
+  $('#tabs').innerHTML = ['floor:Floor', 'rooms:Calendar', 'people:People', 'log:Log', 'manage:Manage'].map((s, i) => { const [k, l] = s.split(':'); return `<button data-t="${k}" class="${i ? '' : 'on'}">${l}</button>`; }).join('');
   $('#speed').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) h.speed(b.dataset.s); });
   $('#jump').addEventListener('change', (e) => { if (e.target.value) { h.jump(+e.target.value); e.target.value = ''; } });
   $('#wx').addEventListener('change', (e) => h.weather(e.target.value));
@@ -28,7 +29,7 @@ export function initUI(h) {
   $('#tgFollow').addEventListener('click', () => { G.follow = !G.follow && !!G.selected; syncToggles(); });
   $('#tgRandom').addEventListener('click', () => pickRandom());
   $('#tgPanel').addEventListener('click', () => document.body.classList.toggle('nostats'));
-  $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t; for (const x of document.querySelectorAll('#tabs button')) x.classList.toggle('on', x === b); lastStats = 0; });
+  $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t; for (const x of document.querySelectorAll('#tabs button')) x.classList.toggle('on', x === b); lastStats = 0; updateStats(); });
   const select = (id) => { const a = G.agents.find((x) => x.id === id); if (a) { G.selected = a; G.follow = true; syncToggles(); lastInspect = 0; } };
   $('#stats').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b) select(+b.dataset.id); const r = e.target.closest('[data-room]'); if (r) { G.selected = { kind: 'room', r: rooms[r.dataset.room] }; lastInspect = 0; } });
   $('#inspector').addEventListener('click', (e) => {
@@ -46,7 +47,7 @@ export function pickRandom() {
   let pool = G.agents.filter((a) => a.kind === 'worker' && !a.hidden && !a.dead);
   if (!pool.length) pool = G.agents.filter((a) => !a.dead && !a.hidden);
   if (!pool.length) return;
-  G.selected = pool[Math.floor(Math.random() * pool.length)];
+  G.selected = pool[Math.floor(vrand() * pool.length)];
   G.follow = true; lastInspect = 0; syncToggles();
 }
 export function syncToggles() {
@@ -64,7 +65,7 @@ export function updateHUD(now) {
   $('#weather').innerHTML = `<span class="big">${weatherIcon()}</span><span><b>${Math.round(W.temp)}°C</b><small>${weatherLabel()}</small></span>`;
   const os = $('#openStatus');
   const weekend = G.dow === 0 || G.dow === 6;
-  const st = weekend ? ['WEEKEND', 'warn'] : workdayOpen() ? (G.minute > 17 * 60 + 30 ? ['WINDING DOWN', 'warn'] : ['WORKDAY', 'open']) : ['AFTER HOURS', 'closed'];
+  const st = G.outage ? ['POWER OUT', 'closed'] : G.drill ? ['FIRE DRILL', 'closed'] : weekend ? ['WEEKEND', 'warn'] : workdayOpen() ? (G.minute > 17 * 60 + 30 ? ['WINDING DOWN', 'warn'] : ['WORKDAY', 'open']) : ['AFTER HOURS', 'closed'];
   os.textContent = st[0]; os.className = 'status ' + st[1];
   if (now - lastStats > 400) { lastStats = now; updateStats(); }
   if (now - lastInspect > 250) { lastInspect = now; updateInspector(); }
@@ -89,6 +90,8 @@ function updateStats() {
   const inMeet = workers.filter((a) => a.inMeeting && !a.hidden).length;
   const atDesk = workers.filter((a) => a.working && a.cur?.type === 'custom' && a.seat?.kind === 'desk').length;
   const T = O.today;
+  if (tab === 'manage') { if (!el.dataset.manage) renderManage(el); return; }
+  el.dataset.manage = '';
   if (tab === 'floor') {
     const avgMood = workers.length ? workers.reduce((s, a) => s + a.mood, 0) / workers.length : 0;
     const avgEn = workers.length ? workers.reduce((s, a) => s + a.energy, 0) / workers.length : 0;

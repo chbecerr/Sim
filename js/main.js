@@ -1,31 +1,58 @@
 // Boot, main loop and input handling shared by every scene.
 import { G } from './config.js';
-import { clamp, clock } from './util.js';
+import { clamp, clock, seedSim, newSeed } from './util.js';
+import { F, loadSettings, act, stepOnce, replayTo, unb64, share, setDirector, directorOn, updateDirector, userInteracted, setHeatmap, showRecap } from './features.js';
+import { toggleSound, setAmbient, sfx } from './sound.js';
 
 const params = new URLSearchParams(location.search);
-const sceneId = params.get('scene') === 'office' ? 'office' : 'grocery';
-const S = sceneId === 'office' ? await import('./office/scene.js') : await import('./grocery.js');
-const { cam, pickAt, clampCamera, advance, render, updateHUD, syncToggles, pickRandom, jumpTo, setWeather } = S;
+const SCENES = { grocery: './grocery.js', office: './office/scene.js', diner: './diner/scene.js' };
+const sceneId = SCENES[params.get('scene')] ? params.get('scene') : 'grocery';
+
+// seeded simulation so a link can rebuild the exact same day
+const seed = params.has('seed') ? (+params.get('seed') | 0) : newSeed();
+seedSim(seed);
+const S = await import(SCENES[sceneId]);
+const { cam, pickAt, clampCamera, render, updateHUD, syncToggles, pickRandom } = S;
+F.S = S; F.scene = sceneId;
 
 const canvas = document.getElementById('view');
 if (window.innerWidth < 760) document.body.classList.add('nostats');
 document.body.dataset.scene = sceneId;
 for (const b of document.querySelectorAll('#scene button')) b.classList.toggle('on', b.dataset.scene === sceneId);
 
-// start at the visitor's local time of day, today's date
+// start at the visitor's local time of day and today's date (or whatever the link says)
 const now = new Date();
+let startDate = now;
+if (params.has('d')) { const [y, m, d] = params.get('d').split('-').map(Number); if (y) startDate = new Date(y, m - 1, d); }
 let startMin = now.getHours() * 60 + now.getMinutes();
 if (params.has('t')) { const [h, m] = params.get('t').split(':').map(Number); startMin = (h || 0) * 60 + (m || 0); }
-S.init(canvas, now, startMin, {
+let urlSettings = null;
+try { if (params.has('set')) urlSettings = unb64(params.get('set')); } catch (e) { /* bad link */ }
+loadSettings(S, sceneId, urlSettings);
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+F.origin = { seed, date: iso(startDate), t: startMin, settings: { ...G.settings } };
+
+S.init(canvas, startDate, startMin, {
   speed: (s) => { if (s === 'pause') G.paused = !G.paused; else { G.paused = false; G.speed = +s; } syncToggles(); },
-  jump: (m) => jumpTo(m),
-  weather: (w) => setWeather(w),
+  jump: (m) => act('jump', m),
+  weather: (w) => act('wx', w),
 });
 if (params.has('speed')) G.speed = +params.get('speed') || 1;
-if (params.has('wx')) { setWeather(params.get('wx')); advance(30); }
+if (params.has('wx')) act('wx', params.get('wx'));
 if (params.has('zoom')) cam.zoom = cam.tzoom = +params.get('zoom');
-if (params.has('at')) { const [x, y] = params.get('at').split(',').map(Number); const p = [(x - y) * 32, (x + y) * 16]; cam.x = cam.tx = p[0]; cam.y = cam.ty = p[1]; }
+if (params.has('look')) { const [x, y] = params.get('look').split(',').map(Number); const p = [(x - y) * 32, (x + y) * 16]; cam.x = cam.tx = p[0]; cam.y = cam.ty = p[1]; }
 syncToggles();
+
+// rebuild a shared day: replay recorded actions up to the shared moment
+if (params.has('at')) {
+  let acts = [];
+  try { if (params.has('act')) acts = unb64(params.get('act')).map(([n, a, v]) => ({ n, a, v })); } catch (e) { /* bad link */ }
+  F.actions = acts.slice();
+  F.pending = acts.slice();
+  const wasPaused = G.paused;
+  G.paused = true;
+  replayTo(+params.get('at') || 0, 0.05, () => { G.paused = wasPaused; history.replaceState(null, '', location.pathname + (sceneId !== 'grocery' ? '?scene=' + sceneId : '')); });
+}
 
 // keep panels clear of the (possibly wrapping) top bar and bottom toolbar
 function layout() {
@@ -58,23 +85,48 @@ document.getElementById('scene').addEventListener('click', (e) => {
   location.search = q.toString();
 });
 
+// toolbar extras
+const $ = (id) => document.getElementById(id);
+$('tgDirector').addEventListener('click', () => setDirector(!directorOn()));
+$('tgHeat').addEventListener('click', () => setHeatmap(!G.heatmap));
+$('tgSound').addEventListener('click', () => { const on = toggleSound(); $('tgSound').classList.toggle('on', on); $('tgSound').textContent = on ? '🔊' : '🔇'; });
+$('tgShare').addEventListener('click', () => share());
+$('tgRecap').addEventListener('click', () => { const d = S.recapNow?.(); if (d) showRecap({ ...d, manual: true, kicker: 'So far today' }); });
+
+// sound effects fade with distance from the middle of the screen
+G.hooks.sfx = (name, x, y) => {
+  let near = 1;
+  if (x !== undefined) {
+    const sx = (x - y) * 32, sy = (x + y) * 16;
+    const d = Math.hypot(sx - cam.x, sy - cam.y) * cam.zoom;
+    near = clamp(1.2 - d / 700, 0, 1) * clamp(cam.zoom, 0.4, 1);
+  }
+  sfx(name, near);
+};
+
 G.rt = 0;
+const STEP = 0.05;
 let last = performance.now();
+let acc = 0;
 let fpsAcc = 0, fpsN = 0;
 function frame(t) {
   const dt = Math.min(0.1, (t - last) / 1000);
   last = t;
   G.rt += dt;
-  if (!G.paused) {
-    // 1x = one sim minute per real second
-    const simDt = dt * G.speed;
+  if (!G.paused && !F.replaying) {
+    // fixed simulation steps (1x = one sim minute per real second) keep runs reproducible
+    acc += dt * G.speed;
+    let n = Math.floor(acc / STEP);
+    acc -= n * STEP;
+    if (n > 200) { n = 200; acc = 0; }
     const t0 = performance.now();
-    advance(simDt);
-    const cost = performance.now() - t0;
-    fpsAcc += cost; fpsN++;
+    for (let i = 0; i < n; i++) stepOnce(STEP);
+    fpsAcc += performance.now() - t0; fpsN++;
   }
+  updateDirector();
   render(dt);
   updateHUD(t);
+  setAmbient(S.soundLevels?.() || {});
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -86,6 +138,7 @@ let pinch = null;
 
 canvas.addEventListener('pointerdown', (e) => {
   canvas.setPointerCapture(e.pointerId);
+  userInteracted();
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pointers.size === 2) {
     const [a, b] = [...pointers.values()];
@@ -136,6 +189,7 @@ canvas.addEventListener('pointerup', up);
 canvas.addEventListener('pointercancel', up);
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
+  userInteracted();
   const f = Math.exp(-e.deltaY * 0.0015);
   const r = canvas.getBoundingClientRect();
   const mx = e.clientX - r.left - r.width / 2, my = e.clientY - r.top - r.height / 2;
@@ -167,6 +221,8 @@ window.addEventListener('keydown', (e) => {
     case 'l': G.showLabels = !G.showLabels; break;
     case 'c': G.cutaway = !G.cutaway; break;
     case 'r': pickRandom(); break;
+    case 'h': setHeatmap(!G.heatmap); break;
+    case 'v': setDirector(!directorOn()); break;
     default: return;
   }
   clampCamera();

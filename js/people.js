@@ -1,5 +1,5 @@
 // People: base agent with a small step-script runner, appearance, customers, kids and dogs.
-import { G, L, STORE_CLOSE } from './config.js';
+import { G, L, HOURS } from './config.js';
 import { CATS, PERSONAS, FIRST, LAST, SKIN, HAIR, SHIRT, PANTS, SHOES, THOUGHTS } from './data.js';
 import { rnd, rndi, pick, chance, clamp, weighted, uid, dist, money, inWindow } from './util.js';
 import { findPath, spots, staffSpots, inRoad } from './world.js';
@@ -216,6 +216,7 @@ export function removeAgent(a) {
 export class Follower extends Person {
   constructor(o) { super(o); this.leader = o.leader; this.lag = o.lag || 4; this.tied = false; }
   update(dt) {
+    if (this.lost) { Person.prototype.update.call(this, dt); return; }
     this.moving = false; this.anim = null;
     if (this.bubble && G.t > this.bubble.until) this.bubble = null;
     if (this.leader.dead) { this.dead = true; return; }
@@ -254,7 +255,8 @@ export function addKid(parent) {
 const ARRIVALS = [0, 0, 0, 0, 0, 0, 0, 0.75, 1.15, 1.0, 0.95, 1.05, 1.45, 1.25, 0.95, 0.95, 1.15, 1.6, 1.75, 1.45, 1.05, 0.75, 0.5, 0.3];
 export function arrivalRate() {
   const h = Math.floor(G.minute / 60);
-  let r = ARRIVALS[h];
+  let r = ARRIVALS[h] || (isOpen() ? 0.14 : 0);
+  r *= Math.pow(G.priceMult || 1, -1.6);
   if (G.weekend) r *= h >= 10 && h <= 17 ? 1.3 : 0.9;
   if (W.type === 'storm') r *= 0.55; else if (W.rain > 0.3) r *= 0.75;
   if (W.snow > 0.3) r *= 0.72;
@@ -317,6 +319,7 @@ export class Customer extends Person {
     this.queueWait = 0;
     this.car = o.car || null;
     this.status = 'Heading to the store';
+    this.mood = clamp(this.mood + (1 - (G.priceMult || 1)) * 60, 5, 100);
     if (pk === 'gig') { this.order = rndi(1000, 9999); this.phone = true; this.think(`New order #${this.order} — ${this.list.length} items for a customer nearby.`, '📱'); }
   }
   get items() { return this.cart.reduce((s, c) => s + c.qty, 0); }
@@ -361,6 +364,7 @@ export class Customer extends Person {
       }
     }
     this.phase = 'shop';
+    G.hooks.sfx?.('chime', 17.5, 22);
     stats.today.customers++;
     stats.today.hourly[Math.floor(G.minute / 60)]++;
     this.enteredAt = G.t;
@@ -388,7 +392,7 @@ export class Customer extends Person {
   }
 
   pShop() {
-    if (G.minute >= STORE_CLOSE - 5 && !this.hurried) {
+    if (G.minute >= HOURS.close - 5 && !this.hurried) {
       this.hurried = true;
       for (const it of this.list) if (!it.got && !it.oos) it.skip = chance(0.6);
       this.think('Store\'s closing, better hurry!', '⏱️');
@@ -465,7 +469,7 @@ export class Customer extends Person {
 
   addToCart(item, qty) {
     const ex = this.cart.find((c) => c.name === item[0]);
-    if (ex) ex.qty += qty; else this.cart.push({ name: item[0], price: item[1], emoji: item[2], qty });
+    if (ex) ex.qty += qty; else this.cart.push({ name: item[0], price: Math.round(item[1] * (G.priceMult || 1) * 100) / 100, emoji: item[2], qty });
     if (this.cartRef) this.cartRef.items = this.items;
   }
 
@@ -577,6 +581,7 @@ export class Customer extends Person {
   }
 
   kioskStep(dt) {
+    if (G.outage) { this.status = 'Self-checkout is dark — waiting for power'; this.anim = 'idle'; return false; }
     const k = this.kiosk;
     this.anim = 'pay'; this.setFace(0, -1);
     if (!this.kT) { this.kT = 0; this.kScan = 0; this.think('Beep… beep… beep.', '🖥️'); }
@@ -614,6 +619,7 @@ export class Customer extends Person {
     const how = { card: '💳 card', phone: '📱 phone', cash: '💵 cash' }[this.pay];
     this.think(`Paid ${money(this.spent)} by ${how} at ${where}.`, '🧾');
     this.bags = Math.max(1, Math.ceil(this.items / 6));
+    G.hooks.paid?.(this);
     this.phase = 'exit';
     if (this.list.every((i) => i.got)) { this.mood += 6; this.think(pick(THOUGHTS.happy), '😊'); }
   }
@@ -749,6 +755,7 @@ G.hooks.onArrive = (v) => {
 
 // ---------------------------------------------------------------- checkout lanes
 export function updateLanes(dt) {
+  if (G.outage) return;
   for (const l of lanes) {
     const c = l.queue[0];
     const staffed = l.cashier && l.cashier.atStation;
@@ -768,6 +775,8 @@ export function updateLanes(dt) {
       const need = { card: 0.22, phone: 0.14, cash: 0.45 }[c.pay] + (c.bags || Math.ceil(n / 6)) * 0.05;
       if (l.payT >= need) {
         c.finishPayment(l.name);
+        G.hooks.served?.(c, l.cashier);
+        G.hooks.sfx?.('register', l.serve.x, l.serve.y);
         l.queue.shift(); l.current = null;
         if (chance(0.4)) l.cashier.say('😊', 0.8);
       }

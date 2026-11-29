@@ -114,7 +114,8 @@ function makePlan(r) {
   const wd = weekday();
   const p = { present: false, arrive: 0, leave: 0, lunch: null, coffees: [], meetings: [], ticket: false };
   const att = r.role === 'exec' ? (wd ? 0.95 : 0.12) : r.role !== 'employee' ? (wd ? 0.98 : 0) : wd ? [0, 0.7, 0.88, 0.9, 0.85, 0.55, 0][G.dow] : 0.035;
-  p.present = chance(att);
+  const pol = { flex: 1, three: G.dow >= 2 && G.dow <= 4 ? 1.15 : 0.9, full: 1.25, remote: 0.45 }[G.officePolicy || 'flex'];
+  p.present = chance(r.role === 'employee' ? Math.min(0.97, att * pol) : att);
   if (!p.present) return p;
   if (!wd) { p.arrive = MIN(10) + rndi(0, 120); p.leave = p.arrive + rndi(120, 260); p.weekend = true; }
   else if (r.role === 'receptionist') { p.arrive = MIN(7, 50) + rndi(0, 8); p.leave = MIN(17) + rndi(0, 10); }
@@ -127,7 +128,7 @@ function makePlan(r) {
   }
   const ls = rndi(MIN(11, 45), MIN(13, 15));
   if (ls > p.arrive + 60 && ls < p.leave - 60) {
-    const type = r.role === 'receptionist' ? 'kitchen' : weighted(['kitchen', 'out', 'desk', 'delivery'], (k) => ({ kitchen: 4, out: 3, desk: 2, delivery: 1 })[k]);
+    const type = r.role === 'receptionist' || G.lunchPolicy === 'daily' ? 'kitchen' : weighted(['kitchen', 'out', 'desk', 'delivery'], (k) => ({ kitchen: 4, out: 3, desk: 2, delivery: 1 })[k]);
     p.lunch = { start: r.role === 'receptionist' ? MIN(12, 30) : ls, dur: rndi(25, 55), type };
   }
   for (let i = 0; i < r.coffee; i++) {
@@ -159,6 +160,7 @@ function generateCalendar() {
   O.bookings = [];
   for (const r of Object.values(rooms)) r.bookings = [];
   if (!weekday()) return;
+  if (G.dow === 3 && G.noMeetWed) { log('🧘 Meeting-free Wednesday — calendars are clear.', 'meeting'); return; }
   const here = people.filter((r) => r.plan.present && r.role !== 'receptionist');
   const pickFree = (s, e, n, pool = here) => shuffle(pool.filter((r) => free(r, s, e))).slice(0, n);
   // daily engineering standup
@@ -226,14 +228,14 @@ function generateCalendar() {
 function newDay() {
   O.visitorsPlan = [];
   O.events = {};
-  for (const r of people) { r.plan = makePlan(r); r.done = false; r.attended = new Set(); }
+  for (const r of people) { r.plan = makePlan(r); r.done = false; r.attended = new Set(); r.td = { tasks: 0, coffees: 0, meetings: 0 }; }
   generateCalendar();
   if (weekday()) {
     O.visitorsPlan.push({ kind: 'parcel', t: rndi(MIN(10), MIN(15)) });
     if (chance(0.5)) O.visitorsPlan.push({ kind: 'parcel', t: rndi(MIN(13), MIN(16, 30)) });
     for (const r of people) if (r.plan.lunch?.type === 'delivery') O.visitorsPlan.push({ kind: 'food', t: r.plan.lunch.start - rndi(0, 8), rec: r });
     if (chance(0.3)) { const b = pick(people.filter((r) => r.plan.present && r.role === 'employee')); if (b) O.events.birthday = { rec: b, t: MIN(15), done: false }; }
-    if (G.dow === 5) O.events.pizza = { t: MIN(12, 15), done: false };
+    if ((G.dow === 5 && G.lunchPolicy !== 'none') || G.lunchPolicy === 'daily') O.events.pizza = { t: MIN(12, 15), done: false, catering: G.lunchPolicy === 'daily' && G.dow !== 5 };
     if (G.dow === 2 || G.dow === 4) O.events.deploy = { t: rndi(MIN(15, 30), MIN(16, 45)), done: false };
     if ((G.dow === 2 || G.dow === 4) && W.rain < 0.2) O.events.washers = { t0: MIN(10), t1: MIN(12, 30) };
   }
@@ -263,6 +265,7 @@ export function leaveByElevator(agent, after) {
   agent.do(() => { O.today.elevator++; e.calls = e.calls.filter((a) => a !== agent); e.openT = Math.max(e.openT, 0.15); after?.(); });
 }
 function updateElevators(dt) {
+  if (G.outage) return;
   for (const e of S.elevators) {
     e.arrivals = e.arrivals || [];
     const want = e.calls.length || e.arrivals.length;
@@ -271,7 +274,7 @@ function updateElevators(dt) {
       e.moveT = (e.moveT || 0) + dt;
       if (e.moveT > 0.06) { e.moveT = 0; e.floor += Math.sign(e.target - e.floor); }
     } else if (e.target === FLOOR && e.floor === FLOOR) {
-      if (e.openT <= 0 && e.open < 0.05) e.openT = 0.45;
+      if (e.openT <= 0 && e.open < 0.05) { e.openT = 0.45; G.hooks.sfx?.('elevator', e.x, 7); }
       e.target = null;
     } else if (!want && chance(dt * 0.15)) e.target = rndi(1, 40); // car wanders between other floors
     else if (!want && e.target != null && e.floor === e.target) e.target = null;
@@ -289,7 +292,7 @@ function updateElevators(dt) {
 }
 
 // ---------------------------------------------------------------- base office person
-class OfficePerson extends Person {
+export class OfficePerson extends Person {
   constructor(o) {
     super(o);
     this.indoor = true;
@@ -372,6 +375,8 @@ export class Worker extends OfficePerson {
     if (this.p.lunch && !this.lunchDone && m >= this.p.lunch.start) return this.lunch();
     const c = this.p.coffees.find((x) => !x.done && x.t <= m);
     if (c) { c.done = true; return this.getCoffee(); }
+    const dn = O.events.donuts;
+    if (dn && !this.ateDonut && G.minute < dn.t + 40 && chance(0.6)) { this.ateDonut = true; this.release(); this.go(4 + rnd(0, 2.5), 10 + rnd(0, 0.6), { fx: -1, fy: 0.5 }).wait(rnd(2, 5), 'drink', { status: 'Grabbing a free donut 🍩' }).do(() => { this.say('🍩'); this.mood += 6; this.energy = Math.min(1, this.energy + 0.1); }); return; }
     const bd = O.events.birthday;
     if (bd && bd.served && !this.ateCake && m < bd.t + 30 && chance(0.85)) return this.cake();
     if (O.events.pizza?.served && !this.atePizza && m < O.events.pizza.t + 40 && this.p.lunch?.type !== 'out' && chance(0.7)) return this.pizza();
@@ -394,8 +399,9 @@ export class Worker extends OfficePerson {
   }
   workStep(dt, until) {
     if (this.seat) this.setFace(this.seat.fx, this.seat.fy);
-    this.working = true;
     const r = this.rec;
+    if (G.outage) { this.working = false; this.anim = this.seat ? 'sittalk' : 'talk'; this.status = 'Waiting for the power to come back'; return G.minute >= until; }
+    this.working = true;
     if (this.chatWith && !this.chatWith.dead && this.chatT > 0) {
       this.chatT -= dt; this.anim = 'sittalk'; this.status = `Chatting with ${this.chatWith.name.split(' ')[0]}`;
       if (this.chatT <= 0) this.chatWith = null;
@@ -405,13 +411,13 @@ export class Worker extends OfficePerson {
     else {
       this.anim = this.seat ? 'sittype' : 'type';
       const callRate = this.dept === 'sales' ? 0.05 : this.role === 'exec' ? 0.06 : this.role === 'receptionist' ? 0.06 : 0.008;
-      if (chance(dt * callRate)) { this.callT = rnd(2, 10); this.callWho = this.role === 'receptionist' ? 'Answering the front desk phone' : this.dept === 'sales' ? `On a call with ${pick(['a prospect', 'a client', 'Arcadia Foods', 'a partner'])}` : 'On a video call'; this.say('📞'); }
+      if (chance(dt * callRate)) { G.hooks.sfx?.('phone', this.x, this.y); this.callT = rnd(2, 10); this.callWho = this.role === 'receptionist' ? 'Answering the front desk phone' : this.dept === 'sales' ? `On a call with ${pick(['a prospect', 'a client', 'Arcadia Foods', 'a partner'])}` : 'On a video call'; this.say('📞'); }
       this.status = this.role === 'receptionist' ? 'Covering the front desk' : `Working: ${r.task.title}`;
     }
     // progress
     r.task.p += dt / r.task.len * (0.55 + this.energy * 0.7);
     if (r.task.p >= 1) {
-      r.totals.tasks++; O.today.tasks++;
+      r.totals.tasks++; O.today.tasks++; if (r.td) r.td.tasks++;
       this.think(`Done: ${r.task.title}! ✅`, '✅'); this.mood = clamp(this.mood + 4, 0, 100);
       if (chance(0.15)) log(`✅ ${r.first} (${DEPTS[r.dept]?.short || r.title}) finished “${r.task.title}”`, 'work');
       newTask(r);
@@ -435,7 +441,9 @@ export class Worker extends OfficePerson {
       if (!b.held && G.minute >= b.start - 1) { b.held = true; O.today.meetings++; }
       if (b === this.p.meetings[0] && b.kind === 'standup' && i === 0) log(`🧍 Engineering stand-up at the whiteboard`, 'meeting');
       if (b.kind === 'allhands' && i === 0) log(`📣 Friday all-hands starting in the lounge`, 'meeting');
-      if (room?.id === 'board' && b.organizer === this.rec) log(`📅 Boardroom: “${b.title}” (${b.attendees.length} people)`, 'meeting');
+      if (room?.id === 'board' && b.organizer === this.rec) { log(`📅 Boardroom: “${b.title}” (${b.attendees.length} people)`, 'meeting'); G.hooks.moment?.({ agent: this, title: `Boardroom meeting: “${b.title}”`, icon: '📅', weight: 1.5 }); }
+      if (b.kind === 'allhands' && i === 0) G.hooks.moment?.({ agent: this, title: 'Friday all-hands in the lounge', icon: '📣', weight: 3 });
+      if (b.kind === 'interview' && i === 0) G.hooks.moment?.({ agent: this, title: `Interview in progress: ${b.title.replace('Interview: ', '')}`, icon: '👔', weight: 1.5 });
     });
     const presenter = (b.kind === 'allhands' && i === 0) || (b.kind === 'standup' && i === 0);
     this.custom((me, dt) => {
@@ -447,7 +455,7 @@ export class Worker extends OfficePerson {
       this.energy = Math.max(0.05, this.energy - dt * 0.0016);
       if (G.minute >= b.end || G.minute < b.start - 60) {
         O.today.meetingMin += (b.end - b.start) / Math.max(1, b.attendees.length);
-        this.rec.totals.meetings++;
+        this.rec.totals.meetings++; if (this.rec.td) this.rec.td.meetings++;
         this.inMeeting = null;
         if (b.end - b.start >= 60 && chance(0.3)) { this.mood -= 3; this.think('That could have been an email.', '😮‍💨'); }
         return true;
@@ -481,12 +489,16 @@ export class Worker extends OfficePerson {
       this.status = i === 0 ? 'Brewing a coffee' : `In line for coffee (${i} ahead)`;
       if (at) { this.anim = i === 0 ? 'reach' : 'idle'; this.setFace(i === 0 ? -1 : -1, 0); }
       if (i === 0 && at) {
+        if (G.outage) { C.queue.shift(); this.think('No power, no coffee. 😩', '😩'); return true; }
         if (C.beans <= 0.02) { C.queue.shift(); this.think('The coffee machine is out of beans!! 😱', '😱'); this.mood -= 6; if (!O.events.beansLogged) { O.events.beansLogged = true; log('☕ Coffee machine out of beans — panic in the kitchen', 'event'); } return true; }
         st.t = (st.t || 0) + dt; C.busy = this;
         if (st.t > rnd(0.45, 0.6)) {
           C.queue.shift(); C.busy = null; C.cups++; C.beans = Math.max(0, C.beans - 0.012);
-          O.today.coffees++; this.rec.totals.coffees++;
-          this.energy = Math.min(1, this.energy + 0.22); this.cup = true; this.cupT = rnd(15, 35);
+          O.today.coffees++; this.rec.totals.coffees++; if (this.rec.td) this.rec.td.coffees++;
+          G.hooks.sfx?.('coffee', 3, 9.5);
+          const q = { drip: [0.12, -1], espresso: [0.22, 0], barista: [0.32, 4] }[G.coffeeLevel || 'espresso'];
+          this.mood = clamp(this.mood + q[1], 0, 100);
+          this.energy = Math.min(1, this.energy + q[0]); this.cup = true; this.cupT = rnd(15, 35);
           this.think(pick(['Ahh, coffee.', 'Third one today… no judgment.', 'Flat white, perfect.', 'This machine makes great espresso.']), '☕');
           return true;
         }
@@ -684,7 +696,7 @@ class OfficeManager extends Worker {
     if (bd && !bd.served && m >= bd.t - 5) {
       this.release();
       this.go(S.fridge.x, S.fridge.y, { fx: -1, fy: 0 }).wait(0.5, 'reach', { status: 'Getting the birthday cake' }).do(() => { this.carry = { cake: true }; });
-      this.go(5.0, 10.4, { fx: 0, fy: 1 }).wait(0.5, 'reach').do(() => { this.carry = null; bd.served = true; log(`🎂 Cake in the kitchen for ${bd.rec.first}'s birthday! Everyone's invited.`, 'event'); this.say('🎂'); });
+      this.go(5.0, 10.4, { fx: 0, fy: 1 }).wait(0.5, 'reach').do(() => { this.carry = null; bd.served = true; log(`🎂 Cake in the kitchen for ${bd.rec.first}'s birthday! Everyone's invited.`, 'event'); G.hooks.moment?.({ x: 5, y: 11, title: `Birthday cake for ${bd.rec.first}!`, icon: '🎂', weight: 3 }); G.hooks.sfx?.('cheer', 5, 11); this.say('🎂'); });
       return;
     }
     const pz = O.events.pizza;
@@ -694,7 +706,7 @@ class OfficeManager extends Worker {
       this.do(() => { this.hidden = true; this.status = 'Picking up the pizza order downstairs'; });
       this.wait(8, 'idle').do(() => arriveByElevator(this));
       this.do(() => { this.carry = { pizzas: true }; });
-      this.go(5.0, 10.4, { fx: 0, fy: 1 }).wait(0.4, 'reach').do(() => { this.carry = null; pz.served = true; log('🍕 Pizza Friday! Boxes are open in the kitchen.', 'event'); });
+      this.go(5.0, 10.4, { fx: 0, fy: 1 }).wait(0.4, 'reach').do(() => { this.carry = null; pz.served = true; log(pz.catering ? '🥗 Catered lunch is set up in the kitchen. Come and get it!' : '🍕 Pizza Friday! Boxes are open in the kitchen.', 'event'); G.hooks.moment?.({ x: 5, y: 11, title: pz.catering ? 'Catered lunch is served' : 'Pizza Friday!', icon: pz.catering ? '🥗' : '🍕', weight: 2 }); });
       return;
     }
     const dry = plants.filter((p) => p.water < 0.35).sort((a, b) => a.water - b.water)[0];
@@ -809,7 +821,7 @@ class Crew extends OfficePerson {
   }
 }
 
-class Visitor extends OfficePerson {
+export class Visitor extends OfficePerson {
   constructor(kind, o = {}) {
     const look = makeLook({});
     look.coat = kind === 'candidate' || kind === 'client' ? pick(['#2b2d42', '#3d405b', '#22333b']) : null;
@@ -957,6 +969,8 @@ function minuteTick(warm = false) {
       const feat = pick(SHIP);
       O.today.shipped.push(feat);
       log(`🚀 ${v} shipped to production: ${feat}!`, 'work');
+      G.hooks.sfx?.('cheer', 17, 13);
+      G.hooks.moment?.({ x: 17, y: 13, title: `${v} shipped: ${feat}! The engineers cheer`, icon: '🚀', weight: 3 });
       for (const a of G.agents) if (a.kind === 'worker' && ['platform', 'web', 'mobile', 'product'].includes(a.dept) && !a.hidden) { a.say(pick(['🚀', '🎉', '🥳'])); a.think(`We shipped ${feat}!`, '🚀'); a.mood = clamp(a.mood + 6, 0, 100); }
     }
     const inc = O.events.incident;
@@ -990,12 +1004,13 @@ function minuteTick(warm = false) {
 // ---------------------------------------------------------------- lights
 export function updateLights(dt) {
   const m = G.minute;
-  const auto = weekday() && m >= MIN(7) && m < MIN(19, 30);
+  const off = { '18:00': MIN(18), '19:30': MIN(19, 30), '21:00': MIN(21), always: 1440 }[G.lightsOff || '19:30'];
+  const auto = !G.outage && (G.lightsOff === 'always' || (weekday() && m >= MIN(7) && m < off));
   for (const z of zones) {
     let occ = false;
     for (const a of G.agents) if (!a.hidden && a.x >= z.x0 && a.x < z.x1 && a.y >= z.y0 && a.y < z.y1) { occ = true; break; }
     if (occ) z.last = G.t;
-    const on = z.id === 'server' ? (occ ? 1 : 0.15) : auto || G.t - z.last < 10 ? 1 : 0;
+    const on = G.outage ? 0 : z.id === 'server' ? (occ ? 1 : 0.15) : auto || G.t - z.last < 10 ? 1 : 0;
     z.level += (on - z.level) * Math.min(1, dt * 3);
   }
 }
@@ -1015,13 +1030,15 @@ export function step(dt) {
   O.printer.printing = Math.max(0, O.printer.printing - dt);
   updateLights(dt);
   if (O.events.washers) O.washerX = (O.washerX ?? 3) + dt * 0.05;
+  G.hooks.tick?.(dt);
 }
 export function advance(simMinutes) {
-  let left = simMinutes;
-  while (left > 1e-6) { const d = Math.min(0.05, left); step(d); left -= d; }
+  const n = Math.round(simMinutes / 0.05);
+  for (let k = 0; k < n; k++) step(0.05);
 }
 function rollDay() {
   const t = O.today;
+  G.hooks.dayEnd?.(t);
   if (t.arrivals || t.coffees) log(`📊 Day wrapped: ${t.peak} people at peak, ${t.meetings} meetings, ${t.coffees} coffees, ${t.tasks} tasks done`, 'day');
   O.yesterday = t; O.days.push(t);
   O.today = freshDay();

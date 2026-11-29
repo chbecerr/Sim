@@ -1,13 +1,14 @@
 # 🏙️ City Life Sim
 
-Living, isometric, cartoon-style simulations of places in a city. Every hour of the day is simulated. Switch between the settings with the **🛒 Grocery / 🏢 Office** toggle in the top bar.
+Living, isometric, cartoon-style simulations of places in a city. Every hour of the day is simulated. Switch between the settings with the **🛒 Grocery / 🏢 Office / 🍳 Diner** toggle in the top bar.
 
 - **🛒 FreshMart:** a neighborhood grocery store on a busy street, from the 4 AM baker to the overnight cleaner.
 - **🏢 Nimbus HQ:** the 24th floor of a downtown office tower, from the first early bird to the night guard's flashlight rounds.
+- **🍳 Lucky Star Diner:** a 24-hour corner diner, from the breakfast rush to the 3 AM truckers and the after-bar crowd.
 
 It's a static site with plain HTML, Canvas 2D and ES modules, and no build step.
 
-**Run it:** open `index.html` through any static web server, or publish it with GitHub Pages (see below). Add `?scene=office` to the URL to open the office directly.
+**Run it:** open `index.html` through any static web server, or publish it with GitHub Pages (see below). Add `?scene=office` or `?scene=diner` to the URL to open a scene directly.
 
 ## What's simulated in the grocery store
 
@@ -75,6 +76,38 @@ It's a static site with plain HTML, Canvas 2D and ES modules, and no build step.
 
 Clicking works on people (portrait, mood, energy, current task and today's calendar), desk pods (who sits where), meeting rooms (live status and bookings), elevators, the coffee machine, the printer, plants and more. The **Calendar** tab shows every booking for the day, and the **People** tab is a live staff directory.
 
+## What's simulated in the diner
+
+**Front of house**
+- Parties arrive on foot, by bus, by taxi or by car (they park in the diner's own lot). Each party has a type: solo diners, couples, families, groups of friends, long-haul truckers, cops on break, nurses after a night shift, the late-night crowd.
+- The host seats parties at booths, 4-tops, 2-tops or the counter, matching table size to party size. When the host is swamped, the "please seat yourself" sign kicks in. When every table is full, a line forms by the door, and parties give up if the wait runs too long.
+- Servers juggle their tables by urgency: greeting with coffee, taking orders, running plates from the pass, topping off coffee, dropping checks, running cards, ringing up cash at the register, and bussing.
+- Named regulars show up on their days: Officer Diaz on the graveyard shift, Lou the night cabbie, Earl at the counter after 6 AM, Nurse Tamika, Professor Lang grading papers over pie, and the Thompsons for weekend pancakes. The servers know their usual.
+- A jukebox, a gumball machine, a pie case that sells out, and a daily special on the board.
+
+**The kitchen**
+- Tickets go on the rail. Cooks work the flat-top, fryer, range and oven, plate up and ring the bell. Items have real cook times, and you can watch ticket times climb in a rush.
+- A dishwasher runs the dish pit, scrubs pots, mops and takes out the trash. Delivery trucks drop off supplies at the back door.
+- Shifts run around the clock (breakfast, mid, evening and graveyard), with a lighter crew overnight.
+
+**Money:** sales, tips, wages (servers $8/h plus tips, cooks $20/h, dish and host $15/h), an estimated profit, the rating, average wait and ticket times, and walkouts.
+
+Clicking works on guests (their order, party and mood), staff (role, shift, tips), tables, kitchen equipment and cars in the lot. Tabs show the floor (**Tables**), the ticket rail (**Kitchen**), the **Staff** roster and the **Log**.
+
+## Features in every scene
+
+- **🎬 Director mode** (`V`): the camera cuts to the most interesting thing happening (a celebrity walking in, a lost kid, a grease fire, a regular arriving) and shows a caption. It falls back to drifting between people with something on their mind. Touching the controls pauses it for a while.
+- **📰 Day recap**: at midnight a card sums up the day (headline numbers, stand-out people and the day's highlights). The button shows the day so far.
+- **🔥 Heatmap** (`H`): a time-lapse of where people spent time today.
+- **Rare events**: power outages, fire drills or a grease fire scare, celebrity visits, a lost child, surprise health or fire-marshal inspections, and more. They happen on their own every few days, and you can trigger them from the **Manage** tab.
+- **Manage tab**: light management for each scene.
+  - Grocery: opening hours, staffing level and price level.
+  - Office: in-office policy, coffee quality, free lunch, meeting-free Wednesdays and when the lights switch to motion sensors.
+  - Diner: opening hours, servers and cooks per shift, menu prices and the daily special.
+  - Each choice changes how the simulation plays out, from crowds to moods to tips.
+- **🔇 Sound**: procedural ambient audio (traffic, HVAC hum, chatter, rain, wind, the grill sizzling) plus small effects (register beeps, the order bell, elevator dings, the door chime, thunder). It's off until you turn it on.
+- **🔗 Save & share**: the simulation is fully seeded. The share link records the seed, starting time, settings and your actions (events, setting changes, time skips, weather). Opening it rebuilds that exact day, step by step, up to the moment you shared it.
+
 ## Controls
 
 | Action | How |
@@ -83,7 +116,12 @@ Clicking works on people (portrait, mood, energy, current task and today's calen
 | Zoom | Mouse wheel, pinch, or `+` / `-` |
 | Inspect | Click a person, vehicle, shelf, desk, meeting room, elevator, building or prop |
 | Follow selection | 📍 button or `F` |
-| Random shopper | 🎲 button or `R` |
+| Random person | 🎲 button or `R` |
+| Director mode | 🎬 button or `V` |
+| Heatmap | 🔥 button or `H` |
+| Sound | 🔇 button |
+| Day recap | 📰 button |
+| Share this exact day | 🔗 button |
 | Speed | ⏸ / 1× / 3× / 10× / 30× / 60× buttons, `Space` to pause, `1`–`5` for speeds |
 | Skip to a time of day | "Skip to…" menu |
 | Force the weather | Weather menu |
@@ -93,7 +131,8 @@ Clicking works on people (portrait, mood, energy, current task and today's calen
 At 1×, one simulated minute passes per real second.
 
 **URL parameters**
-- `?scene=office` opens the office instead of the grocery store.
+- `?scene=office` or `?scene=diner` opens that scene instead of the grocery store.
+- `?seed=12345` fixes the random seed, so the same day plays out every time.
 - `?t=17:45` starts at a given time.
 - `?speed=10` sets the starting speed.
 - `?wx=snow` forces the weather (`clear|cloudy|rain|storm|snow|fog`).
@@ -109,7 +148,11 @@ The site is published from a branch: **Settings → Pages → Deploy from a bran
 index.html          page shell + HUD markup
 js/main.js          boot, loop, input, scene switching (shared)
 js/grocery.js       grocery scene entry point
-js/office/          office scene: layout, sim, art, render, ui, scene
+js/office/          office scene: layout, sim, art, render, ui, extras, scene
+js/diner/           diner scene: layout, art, sim, ui, state, scene
+js/grocery-extras.js  grocery settings, rare events, recap
+js/features.js      director, heatmap, recap card, manage tab, share/replay
+js/sound.js         procedural WebAudio ambience and effects
 css/style.css       HUD styling (light/dark aware)
 js/config.js        layout constants + shared state
 js/data.js          products, personas, names, palettes

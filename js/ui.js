@@ -1,11 +1,12 @@
 // DOM HUD: top bar, stats, inspector, event log.
-import { G, STORE_OPEN, STORE_CLOSE } from './config.js';
+import { G, HOURS } from './config.js';
 import { CATS } from './data.js';
-import { money, clock12, clock, clamp } from './util.js';
+import { money, clock12, clock, clamp, vrand } from './util.js';
 import { W, weatherIcon, weatherLabel, DOW, MONTH, sunTimes } from './clock.js';
 import { inv, ratio, lanes, kiosks, selfQ, stats, ROSTER, ROLE_INFO, isOpen } from './store.js';
 import { drawPerson, drawDog } from './draw.js';
 import { insideCount } from './sim.js';
+import { renderManage } from './features.js';
 import { CAT_KEYS } from './data.js';
 
 const $ = (s) => document.querySelector(s);
@@ -46,7 +47,7 @@ export function pickRandom() {
   let pool = G.agents.filter((a) => a.kind === 'customer' && a.indoor && !a.dead);
   if (!pool.length) pool = G.agents.filter((a) => (a.kind === 'customer' || a.kind === 'ped' || a.kind === 'staff') && !a.dead);
   if (!pool.length) return;
-  G.selected = pool[Math.floor(Math.random() * pool.length)];
+  G.selected = pool[Math.floor(vrand() * pool.length)];
   G.follow = true; lastInspect = 0;
   syncToggles();
 }
@@ -66,8 +67,9 @@ export function updateHUD(now) {
   $('#weather').innerHTML = `<span class="big">${weatherIcon()}</span><span><b>${Math.round(W.temp)}°C</b><small>${weatherLabel()}</small></span>`;
   const open = isOpen();
   const os = $('#openStatus');
-  os.textContent = open ? (m > STORE_CLOSE - 30 ? 'CLOSING SOON' : 'OPEN') : 'CLOSED';
-  os.className = 'status ' + (open ? (m > STORE_CLOSE - 30 ? 'warn' : 'open') : 'closed');
+  const soon = HOURS.close < 1440 && m > HOURS.close - 30;
+  os.textContent = G.outage ? 'POWER OUT' : open ? (soon ? 'CLOSING SOON' : HOURS.close >= 1440 && HOURS.open <= 0 ? 'OPEN 24H' : 'OPEN') : 'CLOSED';
+  os.className = 'status ' + (G.outage ? 'closed' : open ? (soon ? 'warn' : 'open') : 'closed');
   if (now - lastStats > 400) { lastStats = now; updateStats(); }
   if (now - lastInspect > 250) { lastInspect = now; updateInspector(); }
 }
@@ -83,6 +85,8 @@ function updateStats(force) {
   const inLine = lanes.reduce((n, l) => n + l.queue.length, 0) + selfQ.queue.length;
   const staffOn = G.agents.filter((a) => a.staff && a.uniform && a.role !== 'driver').length;
   const el = $('#statBody');
+  if (tab === 'manage') { if (!el.dataset.manage) renderManage(el); return; }
+  el.dataset.manage = '';
   if (tab === 'store') {
     const sat = s.moodN ? s.mood / s.moodN : 0;
     const hourly = s.hourly; const mx = Math.max(6, ...hourly);
@@ -96,6 +100,7 @@ function updateStats(force) {
       </div>
       <div class="rows">
         <div><span>Revenue today</span><b>${money(s.revenue)}</b></div>
+        <div><span>Staff wages · est. profit</span><b>${money(s.labor)} · <span style="color:${s.revenue * 0.32 - s.labor >= 0 ? '#2e9e5b' : '#d64545'}">${money(s.revenue * 0.32 - s.labor)}</span></b></div>
         <div><span>Transactions</span><b>${s.tx}</b></div>
         <div><span>Average basket</span><b>${money(s.tx ? s.revenue / s.tx : 0)}</b></div>
         <div><span>Items sold</span><b>${s.items}</b></div>

@@ -1,23 +1,24 @@
 // Scene composition: camera, cached ground chunks, depth sorting, lighting, weather, overlays.
 import { G, L, EXT, HW, HH, MAP_W, MAP_H } from './config.js';
-import { clamp, rgb, rgba, rnd, lerp } from './util.js';
+import { clamp, rgb, rgba, vrnd, vrand, lerp } from './util.js';
 import { P, OUT, ell, rrect, text, poly, line, drawPerson, personBounds, drawCart, drawDog, drawPigeon, drawCat, drawVehicle, vehicleBounds, box } from './draw.js';
 import { drawTile, drawFixture, fixtureBounds, drawWall, WALLS, buildWalls, BUILDINGS, drawBuilding, BG, buildBackground, drawBG, drawProp, propBounds, windowLit } from './scenery.js';
 import { fixtures, props } from './world.js';
 import { W, ambient, skyColors, daylight } from './clock.js';
 import { isOpen, lanes, kiosks, inv, ratio } from './store.js';
+import { drawHeat } from './features.js';
 
 export const cam = { x: 0, y: 0, zoom: 1, tx: 0, ty: 0, tzoom: 1 };
 let canvas, ctx, dpr = 1, VW = 0, VH = 0;
 let lightCanvas, lctx;
 export const pickList = [];
 
-export function initRender(cv) {
+export function initRender(cv, opts = {}) {
   canvas = cv;
   ctx = canvas.getContext('2d');
   lightCanvas = document.createElement('canvas');
   lctx = lightCanvas.getContext('2d');
-  buildWalls();
+  if (opts.walls) { WALLS.length = 0; opts.walls(WALLS); } else buildWalls();
   buildBackground();
   buildStatics();
   const c = P(18, 20);
@@ -175,8 +176,8 @@ function drawCached(d, env) {
 const env = { night: 0, storeLight: 1, lampsOn: false, snow: 0, wind: 0, temp: 10, wetAll: 0, dockOpen: false, frontDoorOpen: 0, staffDoorOpen: false, garbageLift: null };
 let doorAnim = 0;
 const rain = [], snow = [];
-for (let i = 0; i < 420; i++) rain.push({ x: Math.random(), y: Math.random(), s: rnd(0.7, 1.3) });
-for (let i = 0; i < 300; i++) snow.push({ x: Math.random(), y: Math.random(), s: rnd(0.5, 1.5), p: rnd(0, 6) });
+for (let i = 0; i < 420; i++) rain.push({ x: vrand(), y: vrand(), s: vrnd(0.7, 1.3) });
+for (let i = 0; i < 300; i++) snow.push({ x: vrand(), y: vrand(), s: vrnd(0.5, 1.5), p: vrnd(0, 6) });
 const splashes = [];
 
 function computeEnv(dtReal) {
@@ -185,6 +186,8 @@ function computeEnv(dtReal) {
   env.lampsOn = d < 0.55 || W.fog > 0.5 || W.cloud > 0.9 && d < 0.8;
   const staffIn = G.agents.some((a) => a.staff && a.indoor && a.uniform);
   env.storeLight = isOpen() || (staffIn && (G.minute > 4 * 60 || G.minute < 2 * 60)) ? 1 : staffIn ? 0.75 : 0.15;
+  if (G.hooks.buildingLit) env.storeLight = G.hooks.buildingLit();
+  if (G.outage) env.storeLight = 0.05;
   env.snow = W.snowCover; env.wind = W.wind; env.temp = W.temp; env.wetAll = W.wet;
   // doors
   let near = false, staffNear = false, dockNear = false;
@@ -273,6 +276,7 @@ export function render(dtReal) {
   t0 = T('bg', t0);
   drawGround(view);
   drawGroundFx();
+  drawHeat(ctx, P);
   t0 = T('ground', t0);
 
   // assemble drawables
@@ -356,9 +360,9 @@ const MANHOLES = [[7.5, 27.6], [29.5, 28.4], [42.5, 27.6], [14.5, 2.6]];
 function drawLeaves(dt) {
   const autumn = G.month >= 8 && G.month <= 10;
   const trees = props.filter((p) => p.type === 'tree');
-  if (autumn && leaves.length < 40 && Math.random() < 0.3) {
-    const tr = trees[Math.floor(Math.random() * trees.length)];
-    leaves.push({ x: tr.x + rnd(-0.5, 0.5), y: tr.y + rnd(-0.5, 0.5), z: rnd(40, 70), r: rnd(0, 6), c: ['#d9822b', '#e0a33a', '#b8452a', '#c9a227'][Math.floor(Math.random() * 4)], life: 0 });
+  if (autumn && leaves.length < 40 && vrand() < 0.3) {
+    const tr = trees[Math.floor(vrand() * trees.length)];
+    leaves.push({ x: tr.x + vrnd(-0.5, 0.5), y: tr.y + vrnd(-0.5, 0.5), z: vrnd(40, 70), r: vrnd(0, 6), c: ['#d9822b', '#e0a33a', '#b8452a', '#c9a227'][Math.floor(vrand() * 4)], life: 0 });
   }
   const sp = G.paused ? 0 : 1;
   for (let i = leaves.length - 1; i >= 0; i--) {
@@ -412,7 +416,7 @@ function drawGroundFx() {
     for (const [x, y, r] of PUDDLES) {
       const [sx, sy] = P(x, y);
       ell(ctx, sx, sy, r * 26 * W.wet, r * 12 * W.wet, `rgba(150,175,210,${0.45 * W.wet})`, null);
-      if (W.rain > 0.2 && Math.random() < 0.3) { const a = Math.random() * 6; ell(ctx, sx + Math.cos(a) * r * 10, sy + Math.sin(a) * r * 4, 3, 1.5, null, 'rgba(230,240,255,0.6)', 0.6); }
+      if (W.rain > 0.2 && vrand() < 0.3) { const a = vrand() * 6; ell(ctx, sx + Math.cos(a) * r * 10, sy + Math.sin(a) * r * 4, 3, 1.5, null, 'rgba(230,240,255,0.6)', 0.6); }
     }
   }
   if (W.snowCover > 0.02) {
@@ -479,15 +483,15 @@ function drawLighting() {
     lctx.globalCompositeOperation = 'source-over';
     const ic = [lerp(amb[0], 255, sl * 0.97), lerp(amb[1], 248, sl * 0.97), lerp(amb[2], 236, sl * 0.97)];
     lctx.fillStyle = rgb(...ic);
-    const S = L.store;
+    const S = G.building || L.store;
     lctx.beginPath();
     const pts = [P(S.x0 + 1, S.y0 + 1, 90), P(S.x1, S.y0 + 1, 90), P(S.x1, S.y0 + 1, 0), P(S.x1, S.y1, 0), P(S.x0 + 1, S.y1, 0), P(S.x0 + 1, S.y1, 90)];
     lctx.moveTo(...pts[0]); for (const p of pts.slice(1)) lctx.lineTo(...p); lctx.closePath();
     lctx.fill();
     lctx.globalCompositeOperation = 'lighter';
-    for (let x = 7; x < 32; x += 5) for (let y = 6; y < 22; y += 4) add(x, y, 10, 70, [255, 240, 210], a * 0.25);
+    for (let x = S.x0 + 3; x < S.x1; x += 5) for (let y = S.y0 + 2; y < S.y1; y += 4) add(x, y, 10, 70, [255, 240, 210], a * 0.25);
     // spill out the front windows onto the sidewalk
-    for (let x = 6; x < 32; x += 3) add(x, 23.4, 0, 60, [255, 230, 180], a * 0.55);
+    for (let x = S.x0 + 2; x < S.x1; x += 3) add(x, S.y1 + 1.4, 0, 60, [255, 230, 180], a * 0.55);
   }
   if (k > 0.05) {
     if (env.lampsOn) {
@@ -537,16 +541,18 @@ function drawLighting() {
     // apartment door / café sign / pharmacy cross
     add(39.6, 23.2, 30, 40, [255, 190, 100], 0.6 * k);
     add(52, 23.2, 44, 40, [120, 190, 255], 0.6 * k);
-    if (isOpen()) add(24, 22.6, 40, 30, [255, 80, 160], 0.6 * k);
+    if (!G.building && isOpen()) add(24, 22.6, 40, 30, [255, 80, 160], 0.6 * k);
+    G.hooks.extraLights?.(add, k);
     add(20, 23.4, 70, 40, [120, 255, 170], 0.35 * k);
   }
   // store interior accents (cooler glow, oven, kiosks) visible day & night
-  if (sl > 0.05) {
+  if (sl > 0.05 && !G.building) {
     for (let x = 7.5; x < 32; x += 2) if (x < 21 || x > 23) add(x, 10.2, 30, 26, [200, 230, 255], 0.35 * (0.3 + k));
     for (const kk of [20.5, 22.5, 24.5]) add(kk, 19.6, 34, 14, [120, 220, 255], 0.5 * (0.3 + k));
     add(5.3, 9.8, 0, 1, [0, 0, 0], 0);
   }
   if (G.ovenGlow > 0.05) add(5.5, 19.6, 20, 40, [255, 140, 40], 0.8 * G.ovenGlow);
+  if (G.outage) { for (const [x, y] of [[17, 21.5], [30, 4.8], [5.2, 8]]) add(x, y, 60, 40, [255, 60, 60], 0.7); }
   if (G.agents.some((a) => a.playing)) add(25.5, 31.0, 20, 40, [255, 210, 140], 0.25 * k);
   if (W.flash > 0) { lctx.setTransform(1, 0, 0, 1, 0, 0); lctx.fillStyle = `rgba(255,255,255,${W.flash})`; lctx.fillRect(0, 0, lw, lh); }
 
@@ -568,7 +574,8 @@ function drawLighting() {
       if (p.type === 'lampP') b(p.x, p.y, 66, 12, [255, 230, 170], 0.5 * k);
     }
     for (const v of G.vehicles) if (v.state !== 'parked' && v.dir > 0) b(v.x + v.len / 2, v.y, 8, 10, [255, 250, 220], 0.5 * k);
-    if (isOpen()) b(24.2, 22.55, 44, 14, [255, 80, 160], 0.45 * k);
+    if (!G.building && isOpen()) b(24.2, 22.55, 44, 14, [255, 80, 160], 0.45 * k);
+    G.hooks.extraBloom?.(b, k);
     ctx.restore();
   }
 }
@@ -576,7 +583,7 @@ function drawLighting() {
 // ---------------------------------------------------------------- weather
 function storeClip() {
   // exclude the open-top store so rain doesn't fall inside
-  const S = L.store;
+  const S = G.building || L.store;
   const pts = [P(S.x0, S.y0, 82), P(S.x1 + 1, S.y0, 82), P(S.x1 + 1, S.y0, 0), P(S.x1 + 1, S.y1 + 1, 0), P(S.x0, S.y1 + 1, 0), P(S.x0, S.y1 + 1, 82)];
   const z = cam.zoom * dpr;
   ctx.beginPath();
@@ -604,7 +611,7 @@ function drawWeather(view, dt) {
     for (let i = 0; i < n; i++) {
       const r = rain[i];
       r.y += dt * 1.6 * r.s * (sp ? 1 : 0); r.x += dt * 0.05 * W.wind * (sp ? 1 : 0);
-      if (r.y > 1) { r.y -= 1; r.x = Math.random(); }
+      if (r.y > 1) { r.y -= 1; r.x = vrand(); }
       if (r.x > 1) r.x -= 1;
       const x = r.x * Wd, y = r.y * Hd;
       ctx.moveTo(x, y); ctx.lineTo(x - wind, y + len * r.s);
@@ -617,7 +624,7 @@ function drawWeather(view, dt) {
     for (let i = 0; i < n; i++) {
       const s = snow[i];
       s.y += dt * 0.12 * s.s * (sp ? 1 : 0); s.p += dt * 2;
-      if (s.y > 1) { s.y -= 1; s.x = Math.random(); }
+      if (s.y > 1) { s.y -= 1; s.x = vrand(); }
       const x = (s.x + Math.sin(s.p) * 0.01 + W.wind * 0.02 * s.y) * Wd, y = s.y * Hd;
       ctx.beginPath(); ctx.arc(x % Wd, y, (1 + s.s) * dpr * Math.max(0.6, cam.zoom * 0.8), 0, 7); ctx.fill();
     }
@@ -671,7 +678,7 @@ function drawOverlays(view) {
   for (const l of lanes) if (l.queue.length > 2) { const [sx, sy] = P(l.serve.x - 1, 18.2, 80); text(ctx, `${l.queue.length} in line`, sx, sy, { size: 6 * sc, color: '#fff', stroke: OUT, lw: 2.5 }); }
 }
 
-G.hooks.beep = (x, y) => { if (G.fx.length < 30 && cam.zoom > 0.6) G.fx.push({ x, y, t: 0, txt: 'beep' }); };
+G.hooks.beep = (x, y) => { G.hooks.sfx?.('beep', x, y); if (G.fx.length < 30 && cam.zoom > 0.6) G.fx.push({ x, y, t: 0, txt: 'beep' }); };
 
 export function pickAt(mx, my) {
   const [wx, wy] = screenToWorld(mx, my);

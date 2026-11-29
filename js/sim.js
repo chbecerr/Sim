@@ -1,5 +1,5 @@
 // Simulation driver: stepping, warm start and time jumps.
-import { G, STORE_OPEN, STORE_CLOSE } from './config.js';
+import { G, HOURS } from './config.js';
 import { chance, rnd, inWindow } from './util.js';
 import { initClock, updateCalendar, updateWeather, W, rollWeather } from './clock.js';
 import { updateTraffic, seedParked, parking } from './traffic.js';
@@ -26,7 +26,7 @@ export function step(dt) {
   updateStaffing();
   // customers
   let rate = arrivalRate();
-  if (!isOpen()) rate = inWindow(G.minute, STORE_OPEN - 25, STORE_OPEN) ? 0.35 : 0.03;
+  if (!isOpen()) rate = inWindow(G.minute, HOURS.open - 25, HOURS.open) ? 0.35 : 0.03;
   if (insideCount() < MAX_INSIDE && chance(rate * dt)) spawnCustomer();
   updateAmbient(dt);
   for (const a of G.agents) if (!a.dead) a.update(dt);
@@ -34,16 +34,13 @@ export function step(dt) {
   updateLanes(dt);
   const inside = insideCount();
   if (inside > stats.today.peakInside) stats.today.peakInside = inside;
+  G.hooks.tick?.(dt);
 }
 
 export function advance(simMinutes) {
-  // fixed-size sub steps keep things stable at high speed
-  let left = simMinutes;
-  while (left > 1e-6) {
-    const d = Math.min(0.05, left);
-    step(d);
-    left -= d;
-  }
+  // whole fixed-size steps keep runs reproducible
+  const n = Math.round(simMinutes / 0.05);
+  for (let k = 0; k < n; k++) step(0.05);
 }
 
 function clearDynamic() {

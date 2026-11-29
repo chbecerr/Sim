@@ -1,5 +1,5 @@
 // Store staff with shifts and jobs, delivery drivers, spills.
-import { G, L, STORE_OPEN, STORE_CLOSE } from './config.js';
+import { G, L, HOURS } from './config.js';
 import { CATS } from './data.js';
 import { rnd, rndi, pick, chance, dist, inWindow, clock } from './util.js';
 import { spots, staffSpots, randomPublicSpot } from './world.js';
@@ -20,6 +20,7 @@ G.signs = [];
 G.wetMarks = [];
 G.pallets = [];
 const claimed = new Set();
+export function releaseClaims() { claimed.clear(); }
 
 export class Staff extends Person {
   constructor(r, o = {}) {
@@ -131,6 +132,7 @@ export class Staff extends Person {
       this.lane = free; free.cashier = this;
       this.think(`Lines are long — opening ${free.name}!`, '📣');
       log(`📣 Manager ${this.name.split(' ')[0]} opened ${free.name} to clear the lines`, 'lane');
+      G.hooks.moment?.({ agent: this, title: `Lines are long — ${this.name.split(' ')[0]} opens ${free.name}`, icon: '📣', weight: 2 });
       this.go(free.cashierPos.x, free.cashierPos.y, { fx: 1, fy: 0 }).do(() => { this.atStation = true; });
       let calm = 0;
       this.until((me) => {
@@ -306,7 +308,7 @@ export class Staff extends Person {
     if (this.mopRow % rows.length === 0) this.go(staffSpots.coffee.x, staffSpots.coffee.y, { fx: 0, fy: -1 }).wait(rnd(2, 5), 'idle', { status: 'Refilling the mop bucket' });
   }
   b_guard() {
-    if (G.minute > STORE_CLOSE - 15 && G.minute < STORE_CLOSE + 30) {
+    if (G.minute > HOURS.close - 15 && G.minute < HOURS.close + 30) {
       this.go(16.5, 21.0, { fx: 0, fy: 1 }).wait(2, 'idle', { status: 'Seeing customers out' });
       return;
     }
@@ -379,6 +381,7 @@ G.hooks.spill = (x, y, who) => {
   G.spills.push({ x, y, color, what, t: G.t, claimed: null });
   who?.think(`Oops! Dropped a jar of ${what}…`, '😳', 2);
   log(`📢 "Clean-up on ${areaName(x, y)}, please!" (${what} spill)`, 'event');
+  G.hooks.moment?.({ x, y, agent: who, title: `Clean-up on ${areaName(x, y)}! (${what} spill)`, icon: '💦', weight: 2 });
 };
 
 // --------------------------------------------------------------- scheduling
@@ -388,10 +391,11 @@ export function updateStaffing(force = false) {
   const m = Math.floor(G.minute);
   if (m === lastMinute && !force) return;
   lastMinute = m;
+  stats.today.labor += G.agents.filter((a) => a.kind === 'staff' && a.uniform && a.role !== 'driver').length * 24 / 60;
   for (const r of ROSTER) {
     if (r.agent && r.agent.dead) r.agent = null;
     const commute = 12;
-    if (!r.agent && inWindow(m, (r.start - commute + 1440) % 1440, (r.end - 5 + 1440) % 1440)) {
+    if (!r.agent && (r.tier || 0) <= (G.staffLevel ?? 1) && inWindow(m, (r.start - commute + 1440) % 1440, (r.end - 5 + 1440) % 1440)) {
       r.agent = addAgent(new Staff(r, { x: chance(0.5) ? -18 : 66, y: rnd(23.8, 25.2) }));
       const side = r.agent.x < 0 ? 0.5 : 46.5;
       r.agent.line(side, r.agent.y);
@@ -411,15 +415,15 @@ export function updateStaffing(force = false) {
     delDone.add(gkey);
     spawnTruck('garbage', { color: '#3c8d4f', stopAt: 30.4 });
   }
-  if (m === STORE_OPEN) log('🔓 FreshMart is now OPEN — good morning!', 'store');
-  if (m === STORE_CLOSE - 15) log('📢 "Attention shoppers: the store closes in 15 minutes."', 'store');
-  if (m === STORE_CLOSE) log('🔒 Doors locked. Last shoppers are finishing up.', 'store');
+  if (m === HOURS.open && HOURS.open > 0) log('🔓 FreshMart is now OPEN — good morning!', 'store');
+  if (HOURS.close < 1440 && m === HOURS.close - 15) log('📢 "Attention shoppers: the store closes in 15 minutes."', 'store');
+  if (HOURS.close < 1440 && m === HOURS.close) log('🔒 Doors locked. Last shoppers are finishing up.', 'store');
 }
 
 // Teleport currently-on-shift staff straight to work (used on warm start)
 export function warmStaff() {
   for (const r of ROSTER) {
-    if (r.agent || !inWindow(G.minute, r.start, (r.end - 5 + 1440) % 1440)) continue;
+    if (r.agent || (r.tier || 0) > (G.staffLevel ?? 1) || !inWindow(G.minute, r.start, (r.end - 5 + 1440) % 1440)) continue;
     const s = new Staff(r, { x: 20, y: 6.5 });
     s.clockedIn = true; s.wear(true); s.status = 'Working';
     const lk = staffSpots.lockers[0];

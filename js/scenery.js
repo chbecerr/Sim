@@ -106,6 +106,9 @@ export function drawTile(ctx, x, y) {
     }
     case 'path': T(h < 0.5 ? '#d8c7a0' : '#d4c39b'); sub(() => { ctx.fillStyle = 'rgba(120,100,70,0.25)'; for (let i = 0; i < 5; i++) ctx.fillRect(hash(x + i, y) * 30, hash(x, y + i * 3) * 30, 1.5, 1.5); }); break;
     case 'roof': T('#5b5560'); break;
+    case 'checker': { const odd = (x + y) & 1; T(odd ? '#f5f1e8' : '#2b2d33'); sub(() => { ctx.strokeStyle = 'rgba(0,0,0,0.12)'; ctx.lineWidth = 0.5; ctx.strokeRect(0.3, 0.3, 31.4, 31.4); if (!odd) { ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(2, 2, 10, 4); } }); break; }
+    case 'quarry': T(h < 0.5 ? '#a8432f' : '#a1402d'); sub(() => { ctx.strokeStyle = 'rgba(60,20,10,0.35)'; ctx.lineWidth = 0.7; ctx.strokeRect(0.5, 0.5, 15, 15); ctx.strokeRect(16.5, 0.5, 15, 15); ctx.strokeRect(0.5, 16.5, 15, 15); ctx.strokeRect(16.5, 16.5, 15, 15); }); break;
+    case 'parking': T(h < 0.5 ? '#4a4b53' : '#4d4e56'); sub(() => { if (y % 3 === 0) { ctx.fillStyle = 'rgba(240,240,240,0.7)'; ctx.fillRect(0, 0, 32, 1.4); } if (h > 0.9) { ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.ellipse(16, 16, 7, 4, 0.3, 0, 7); ctx.fill(); } }); break;
     default: T('#888');
   }
 }
@@ -134,7 +137,7 @@ function productRows(ctx, W, H, rows, cat, fill, seed = 1) {
 }
 
 export function fixtureBounds(f) {
-  let h = f.h;
+  let h = f.bh || f.h;
   if (f.type === 'shelf') h = 82;
   if (f.type === 'checkout') h = 64;
   if (f.type === 'kiosk') h = 58;
@@ -144,6 +147,7 @@ export function fixtureBounds(f) {
 }
 
 export function drawFixture(ctx, f, env) {
+  if (f.draw) return f.draw(ctx, f, env);
   const { x0, y0, x1, y1 } = f;
   const t = G.rt;
   switch (f.type) {
@@ -415,6 +419,7 @@ function brickBand(ctx, W, H, col) {
 }
 
 export function drawWall(ctx, w, env) {
+  if (w.draw) return w.draw(ctx, w, env);
   const { x0, y0, x1, y1, h } = w;
   const cut = G.cutaway;
   switch (w.kind) {
@@ -670,6 +675,7 @@ export function drawBG(ctx, b, env) {
 
 // ---------------------------------------------------------------- props
 export function propBounds(p) {
+  if (p.b) return p.b;
   const r = { tree: [0.35, p.big ? 120 : 90], lamp: [0.15, 104], lampS: [0.15, 104], lampP: [0.12, 72], bench: [0.45, 24], dumpster: [0.5, 34], bikerack: [0.55, 22], tlight: [0.15, 96], shelter: [1.6, 60], kiosk: [0.9, 54], fountain: [1.4, 50], playground: [1.4, 56], busstopN: [0.15, 80], cafetable: [0.35, 30], planter: [0.3, 30], acunit: [0.5, 24], pallets: [0.6, 24], crates: [0.5, 28], mural: [0.5, 10] }[p.type] || [0.25, 30];
   const w = r[0];
   if (p.type === 'shelter') return { x0: p.x - 1.5, x1: p.x + 1.5, y0: p.y - 0.4, y1: p.y + 0.4, h: 60 };
@@ -688,6 +694,7 @@ function treeColors() {
 }
 
 export function drawProp(ctx, p, env) {
+  if (p.draw) return p.draw(ctx, p, env);
   const [sx, sy] = P(p.x, p.y);
   const t = G.rt;
   switch (p.type) {
@@ -758,7 +765,7 @@ export function drawProp(ctx, p, env) {
     }
     case 'newsbox': box(ctx, p.x - 0.22, p.y - 0.18, p.x + 0.22, p.y + 0.18, 0, 26, p.color); { const a = P(p.x - 0.2, p.y + 0.18, 22); rrect(ctx, a[0] + 1, a[1] - 2, 10, 7, 0.5, '#eee', OUT, 0.5); } break;
     case 'dogpost': { line(ctx, sx, sy, sx, sy - 22, '#555', 2); ell(ctx, sx + 6, sy - 1, 4, 1.8, '#1e88e5', OUT, 0.6); ell(ctx, sx + 6, sy - 1.5, 2.6, 1, '#90caf9', null); rrect(ctx, sx - 7, sy - 32, 14, 9, 1.5, '#fff', OUT, 0.6); text(ctx, '🐕 here', sx, sy - 27.5, { size: 3.8, color: '#333' }); break; }
-    case 'aframe': { poly(ctx, [[sx - 8, sy], [sx - 4, sy - 22], [sx + 4, sy - 22], [sx + 8, sy]], '#263238'); text(ctx, 'TODAY', sx, sy - 17, { size: 3.8, color: '#ffd54f' }); text(ctx, G.festive ? 'Cocoa 2/$5' : 'Apples', sx, sy - 11, { size: 3.4, color: '#fff', weight: 600 }); text(ctx, G.festive ? '☕' : '$1.99/lb', sx, sy - 6, { size: 3.4, color: '#fff', weight: 600 }); break; }
+    case 'aframe': { poly(ctx, [[sx - 8, sy], [sx - 4, sy - 22], [sx + 4, sy - 22], [sx + 8, sy]], '#263238'); text(ctx, 'TODAY', sx, sy - 17, { size: 3.8, color: '#ffd54f' }); text(ctx, G.aframe?.[0] || (G.festive ? 'Cocoa 2/$5' : 'Apples'), sx, sy - 11, { size: 3.4, color: '#fff', weight: 600 }); text(ctx, G.aframe?.[1] || (G.festive ? '☕' : '$1.99/lb'), sx, sy - 6, { size: 3.4, color: '#fff', weight: 600 }); break; }
     case 'bin': { box(ctx, p.x - 0.16, p.y - 0.16, p.x + 0.16, p.y + 0.16, 0, 22, '#2e7d32'); ell(ctx, sx, sy - 22, 9, 4.5, '#1b5e20'); break; }
     case 'hydrant': { rrect(ctx, sx - 3.5, sy - 14, 7, 14, 2, '#d32f2f'); ell(ctx, sx, sy - 15, 4.5, 3, '#b71c1c'); rrect(ctx, sx - 6, sy - 10, 12, 3, 1, '#b71c1c'); break; }
     case 'mailbox': { box(ctx, p.x - 0.18, p.y - 0.15, p.x + 0.18, p.y + 0.15, 4, 18, '#1565c0'); ctx.beginPath(); const tp = P(p.x, p.y, 22); ell(ctx, tp[0], tp[1], 9, 5, '#1976d2'); line(ctx, sx, sy, sx, sy - 4, '#333', 2); break; }
@@ -792,7 +799,7 @@ export function drawProp(ctx, p, env) {
       const x0 = p.x - 1.5, x1 = p.x + 1.5, y0 = p.y - 0.35, y1 = p.y + 0.35;
       box(ctx, x0, y0, x1, y0 + 0.08, 0, 54, 'rgba(180,215,235,0.35)', { stroke: 'rgba(40,60,80,0.6)' });
       box(ctx, x1 - 0.08, y0, x1, y1, 0, 54, 'rgba(180,215,235,0.35)', { stroke: 'rgba(40,60,80,0.6)' });
-      onLeft(ctx, x0 + 2.0, y0 + 0.08, 50, () => { rrect(ctx, 0, 6, 28, 38, 1, env.night > 0.2 ? '#fff3d0' : '#e3f2fd', OUT, 0.6); text(ctx, 'FreshMart', 14, 16, { size: 4.6, color: '#2e9e5b' }); text(ctx, '🍎🥖🧀', 14, 26, { size: 6 }); text(ctx, 'across the street!', 14, 35, { size: 3, color: '#333' }); });
+      onLeft(ctx, x0 + 2.0, y0 + 0.08, 50, () => { rrect(ctx, 0, 6, 28, 38, 1, env.night > 0.2 ? '#fff3d0' : '#e3f2fd', OUT, 0.6); text(ctx, G.ad?.name || 'FreshMart', 14, 16, { size: 4.6, color: G.ad?.color || '#2e9e5b' }); text(ctx, G.ad?.icons || '🍎🥖🧀', 14, 26, { size: 6 }); text(ctx, 'across the street!', 14, 35, { size: 3, color: '#333' }); });
       box(ctx, x0 + 0.2, y0 + 0.1, x1 - 0.2, y0 + 0.3, 12, 3, '#8b5a2b');
       box(ctx, x0 - 0.1, y0 - 0.1, x1 + 0.1, y1 + 0.1, 54, 4, '#455a64');
       onLeft(ctx, x0 - 0.1, y1 + 0.1, 58, () => text(ctx, '🚌 12 CROSSTOWN', 48, 2, { size: 3.6, color: '#fff' }));

@@ -46,7 +46,9 @@ G.hooks.busDwell = (v, dt) => {
 
 function spawnAlighting(x, stop) {
   const y = stop.doorY + (stop.side === 'S' ? 0.25 : -0.25);
-  if (isOpen() && chance(0.38)) {
+  const h = G.hooks.alight?.(x, y);
+  if (h === true) return;
+  if (h !== 'ped' && isOpen() && chance(0.38)) {
     const c = new Customer({ x, y, origin: 'bus', exit: chance(0.6) ? 'bus' : 'walk' });
     c.think('Hopped off the bus.', '🚌');
     addAgent(c);
