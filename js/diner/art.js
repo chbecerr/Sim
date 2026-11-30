@@ -329,7 +329,7 @@ export function westWall(ctx, w) {
     const mu = (23 - 12.3) * 32;
     rrect(ctx, mu - 90, 6, 180, 34, 3, '#263238');
     text(ctx, 'BREAKFAST · BURGERS · PIE', mu, 13, { size: 7, color: '#ffd54f' });
-    text(ctx, 'Pancakes $9.50   Patty Melt $12.95   Apple Pie $5.95', mu, 24, { size: 4.6, color: '#fff', weight: 700 });
+    text(ctx, 'Pancakes $11.95   Patty Melt $16.25   Apple Pie $7.50', mu, 24, { size: 4.6, color: '#fff', weight: 700 });
     text(ctx, `TODAY'S SPECIAL: ${DN.special || 'Meatloaf Dinner'}`, mu, 33, { size: 5, color: '#ff8a80' });
     // framed photos & clock
     for (let i = 0; i < 4; i++) { rrect(ctx, 30 + i * 40, 14, 28, 22, 1, '#5d4037'); rrect(ctx, 33 + i * 40, 17, 22, 16, 0.5, ['#90caf9', '#ffcc80', '#a5d6a7', '#ce93d8'][i], null); }

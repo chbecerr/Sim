@@ -81,13 +81,13 @@ Clicking works on people (portrait, mood, energy, current task and today's calen
 **Front of house**
 - Parties arrive on foot, by bus, by taxi or by car (they park in the diner's own lot). Each party has a type: solo diners, couples, families, groups of friends, long-haul truckers, cops on break, nurses after a night shift, the late-night crowd.
 - The host seats parties at booths, 4-tops, 2-tops or the counter, matching table size to party size. When the host is swamped, the "please seat yourself" sign kicks in. When every table is full, a line forms by the door, and parties give up if the wait runs too long.
-- Servers juggle their tables by urgency: greeting with coffee, taking orders, running plates from the pass, topping off coffee, dropping checks, running cards, ringing up cash at the register, and bussing.
+- Servers juggle their tables by urgency and distance: greeting with coffee (often taking the order on the spot), running plates from the pass, grabbing pie and shakes from the front case, topping off coffee, and bussing. The check comes with the food, and guests pay up front at the register, diner-style.
 - Named regulars show up on their days: Officer Diaz on the graveyard shift, Lou the night cabbie, Earl at the counter after 6 AM, Nurse Tamika, Professor Lang grading papers over pie, and the Thompsons for weekend pancakes. The servers know their usual.
 - A jukebox, a gumball machine, a pie case that sells out, and a daily special on the board.
 
 **The kitchen**
 - Tickets go on the rail. Cooks work the flat-top, fryer, range and oven, plate up and ring the bell. Items have real cook times, and you can watch ticket times climb in a rush.
-- A dishwasher runs the dish pit, scrubs pots, mops and takes out the trash. Delivery trucks drop off supplies at the back door.
+- A dishwasher runs the dish pit, buses tables when they pile up, scrubs pots, mops and takes out the trash. Delivery trucks drop off supplies at the back door.
 - Shifts run around the clock (breakfast, mid, evening and graveyard), with a lighter crew overnight.
 
 **Money:** sales, tips, wages (servers $8/h plus tips, cooks $20/h, dish and host $15/h), an estimated profit, the rating, average wait and ticket times, and walkouts.

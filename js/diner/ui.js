@@ -82,7 +82,7 @@ function updateStats() {
   if (tab === 'diner') {
     const mx = Math.max(8, ...T.hourly), h = Math.floor(G.minute / 60);
     const rating = T.moodN ? T.moodSum / T.moodN / 20 : 0;
-    const profit = T.revenue * 0.65 - (T.labor || 0);
+    const profit = T.revenue * 0.68 - (T.labor || 0);
     el.innerHTML = `
       <div class="kpis"><div><b>${guestsIn}</b><small>guests inside</small></div><div><b>${tablesUsed}/${tables.length}</b><small>tables in use</small></div><div><b>${D.tickets.filter((t) => t.state !== 'ready').length}</b><small>tickets on the rail</small></div></div>
       <div class="rows">

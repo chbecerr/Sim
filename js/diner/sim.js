@@ -18,22 +18,22 @@ const sfx = (n, x, y) => G.hooks.sfx?.(n, x, y);
 // ---------------------------------------------------------------- menu
 // name, price, cook minutes, station, emoji, course
 export const MENU = [
-  ['Buttermilk Pancakes', 9.5, 5, 'grill', '🥞', 'breakfast'], ['Two Eggs Any Style', 8.75, 4, 'grill', '🍳', 'breakfast'],
-  ['Bacon & Eggs', 11.25, 5, 'grill', '🥓', 'breakfast'], ['Belgian Waffle', 9.95, 6, 'grill', '🧇', 'breakfast'],
-  ['Denver Omelette', 12.5, 6, 'grill', '🍳', 'breakfast'], ['Cheeseburger Deluxe', 13.95, 8, 'grill', '🍔', 'lunch'],
-  ['Patty Melt', 12.95, 8, 'grill', '🥪', 'lunch'], ['Club Sandwich', 12.5, 5, 'range', '🥪', 'lunch'],
-  ['Grilled Cheese & Tomato Soup', 10.5, 5, 'range', '🧀', 'lunch'], ['Chicken Tenders', 12.25, 7, 'fryer', '🍗', 'lunch'],
-  ['Meatloaf Dinner', 16.95, 6, 'oven', '🍖', 'dinner'], ['Chicken & Waffles', 15.95, 9, 'fryer', '🍗', 'dinner'],
-  ['Bowl of Chili', 8.95, 3, 'range', '🌶️', 'dinner'], ['Chef Salad', 11.5, 4, 'prep', '🥗', 'lunch'],
+  ['Buttermilk Pancakes', 11.95, 5, 'grill', '🥞', 'breakfast'], ['Two Eggs Any Style', 10.95, 4, 'grill', '🍳', 'breakfast'],
+  ['Bacon & Eggs', 13.95, 5, 'grill', '🥓', 'breakfast'], ['Belgian Waffle', 12.5, 6, 'grill', '🧇', 'breakfast'],
+  ['Denver Omelette', 15.5, 6, 'grill', '🍳', 'breakfast'], ['Cheeseburger Deluxe', 17.5, 8, 'grill', '🍔', 'lunch'],
+  ['Patty Melt', 16.25, 8, 'grill', '🥪', 'lunch'], ['Club Sandwich', 15.5, 5, 'range', '🥪', 'lunch'],
+  ['Grilled Cheese & Tomato Soup', 12.95, 5, 'range', '🧀', 'lunch'], ['Chicken Tenders', 15.25, 7, 'fryer', '🍗', 'lunch'],
+  ['Meatloaf Dinner', 21.25, 6, 'oven', '🍖', 'dinner'], ['Chicken & Waffles', 19.95, 9, 'fryer', '🍗', 'dinner'],
+  ['Bowl of Chili', 11.25, 3, 'range', '🌶️', 'dinner'], ['Chef Salad', 14.5, 4, 'prep', '🥗', 'lunch'],
 ];
-const SIDES = [['Fries', 4.5, 4, 'fryer', '🍟'], ['Hash Browns', 4.25, 4, 'grill', '🥔'], ['Onion Rings', 5.5, 4, 'fryer', '🧅']];
-const DESSERTS = [['Slice of Apple Pie', 5.95, 1, 'pie', '🥧'], ['Hot Fudge Sundae', 7.5, 3, 'prep', '🍨'], ['Chocolate Milkshake', 6.5, 2, 'soda', '🥤']];
+const SIDES = [['Fries', 5.5, 4, 'fryer', '🍟'], ['Hash Browns', 5.25, 4, 'grill', '🥔'], ['Onion Rings', 6.95, 4, 'fryer', '🧅']];
+const DESSERTS = [['Slice of Apple Pie', 7.5, 1, 'pie', '🥧'], ['Hot Fudge Sundae', 9.5, 3, 'prep', '🍨'], ['Chocolate Milkshake', 7.95, 2, 'soda', '🥤']];
 const SONGS = ['“Blue Moon Over Main St.”', '“Jukebox Heart”', '“Cherry Pie Shuffle”', '“Highway 61 Nights”', '“Rockin’ the Counter”', '“Last Call Sweetheart”', '“Neon Rain”'];
 
 // ---------------------------------------------------------------- state
 export const D = {
   parties: [], tickets: [], pass: [], dishes: 0, pies: 8, tipsByServer: {},
-  hours: { open: 0, close: 1440 }, servers: 2, cooks: 2, priceMult: 1, special: 'Meatloaf Dinner',
+  hours: { open: 0, close: 1440 }, servers: 3, cooks: 2, priceMult: 1, special: 'Meatloaf Dinner',
   today: null, yesterday: null, roster: [], regularsToday: new Set(),
 };
 function freshDay() { return { guests: 0, parties: 0, revenue: 0, tips: 0, waitSum: 0, waitN: 0, tkSum: 0, tkN: 0, turns: 0, refills: 0, pies: 0, moodSum: 0, moodN: 0, walkouts: 0, dishes: 0, comps: 0, hourly: new Array(24).fill(0), best: null, critic: null, celeb: null, grade: null, served: {} }; }
@@ -56,11 +56,13 @@ const KINDS = {
   friends: { size: [3, 4], label: 'Group of friends' }, trucker: { size: [1, 1], label: 'Long-haul trucker' }, cops: { size: [2, 2], label: 'Cops on break' },
   nurses: { size: [2, 3], label: 'Nurses after a night shift' }, latenight: { size: [2, 4], label: 'Late-night crowd' }, critic: { size: [1, 1], label: 'Quiet solo diner' }, celebrity: { size: [2, 2], label: 'Celebrity & friend' },
 };
-const RATE = [0.08, 0.09, 0.09, 0.05, 0.03, 0.04, 0.08, 0.14, 0.17, 0.15, 0.11, 0.11, 0.16, 0.15, 0.09, 0.08, 0.08, 0.11, 0.15, 0.14, 0.11, 0.1, 0.1, 0.1];
+const drop = (arr, x) => { const i = arr.indexOf(x); if (i >= 0) arr.splice(i, 1); };
+const FRONT = new Set(['pie', 'soda']);
+const RATE = [0.058, 0.065, 0.065, 0.036, 0.022, 0.029, 0.058, 0.101, 0.122, 0.108, 0.079, 0.079, 0.115, 0.108, 0.065, 0.058, 0.058, 0.079, 0.108, 0.101, 0.079, 0.072, 0.072, 0.072];
 
 class Guest extends Person {
   constructor(o) {
-    super({ kind: 'guest', x: o.x, y: o.y, look: o.look, name: o.name, speed: o.speed || rnd(4.4, 5.2), age: o.age });
+    super({ kind: 'guest', x: o.x, y: o.y, look: o.look, name: o.name, speed: o.speed || rnd(1.5, 1.9), age: o.age });
     this.kind = 'guest'; this.party = o.party; this.indoor = false;
     this.status = 'On the way to the Lucky Star';
   }
@@ -130,7 +132,7 @@ function placeMembers(p, x, y) {
 // ---------------------------------------------------------------- staff
 class Staff extends Person {
   constructor(r) {
-    super({ kind: 'staff', staff: true, x: 0, y: 0, look: r.look, name: r.name, speed: rnd(8.5, 9.5) });
+    super({ kind: 'staff', staff: true, x: 0, y: 0, look: r.look, name: r.name, speed: rnd(1.8, 2.1) });
     this.kind = 'staff'; this.r = r; this.role = r.role; this.title = r.title; this.uniform = true;
     this.status = 'Arriving for the shift';
     this.served = 0; this.tips = 0;
@@ -170,14 +172,14 @@ class Staff extends Person {
     // pick the most overdue table task (wait time + how much the step matters)
     const since = (p) => G.t - ({ seated: p.tSeated, ready: p.tMenu, done: (p.tEat || 0) + (p.eatFor || 0), paying: p.tCheck, atRegister: p.tReg, waiting: p.tWait }[p.state] ?? G.t);
     const cands = [
-      ['register', (p) => p.state === 'atRegister' && (!D.hostOn || G.t - p.tReg > 1), 5], ['card', (p) => p.state === 'paying' && p.payBy === 'card' && !p.cardTaken, 4],
-      ['check', (p) => p.state === 'done', 3], ['order', (p) => p.state === 'ready', 3], ['greet', (p) => p.state === 'seated', 3.5],
+      ['register', (p) => p.state === 'atRegister' && (!D.hostOn || G.t - p.tReg > 1), 5],       ['check', (p) => p.state === 'done', 3], ['order', (p) => p.state === 'ready', 3], ['greet', (p) => p.state === 'seated', 3.5],
       ['seat', (p) => p.state === 'waiting' && !D.hostOn && G.t - p.tWait > 0.5 && !!pickTable(p), 2],
     ];
     let best = null, bs = -1e9;
     for (const [task, ok, bonus] of cands) for (const q of D.parties) {
       if (!ok(q) || !mine(q)) continue;
-      const sc = since(q) + bonus;
+      const tt = q.state === 'atRegister' ? DS.register : q.table || DS.wait[0];
+      const sc = since(q) + bonus - Math.hypot(tt.x - this.x, tt.y - this.y) * 0.25;
       if (sc > bs) { bs = sc; best = [task, q]; }
     }
     if (best) { best[1].claimed = this; return this[best[0]](best[1]); }
@@ -203,19 +205,24 @@ class Staff extends Person {
     if (p.coffee) this.go(DS.coffee.x, DS.coffee.y, { fx: 0, fy: -1 }).do(() => { this.carry = { cup: true }; });
     this.goTable(t).wait(rnd(0.3, 0.6), 'talk', { status: `Greeting ${t.name}` }).do(() => {
       this.carry = null; p.state = 'menus'; p.tMenu = G.t; p.claimed = null; p.server = this;
-      if (p.regular) { this.think(`Morning ${p.leader.name.split(' ')[0]}! The usual?`, '😊'); p.leader.think('You know it.', '☕'); p.tMenu = G.t - 10; }
+      if (p.regular) { this.think(`Morning ${p.leader.name.split(' ')[0]}! The usual?`, '😊'); p.leader.think('You know it.', '☕'); }
       else if (chance(0.4)) this.say('👋');
     });
+    if (p.regular || chance(0.55)) {
+      // "Know what you'd like?" — order on the spot, saves a trip
+      this.wait(rnd(0.5, 0.9), 'clipboard', { status: `Taking the order at ${t.name}` }).do(() => { if (p.state === 'menus' && p.table) { makeTicket(p); this.say('📝'); } });
+      this.go(DS.passPick[0].x, DS.passPick[0].y, { fx: 0, fy: -1 }).wait(0.15, 'reach', { status: 'Clipping the ticket to the rail' });
+    }
   }
   order(p) {
     this.goTable(p.table).wait(rnd(0.5, 1.0), 'clipboard', { status: `Taking the order at ${p.table.name}` }).do(() => { makeTicket(p); p.claimed = null; this.say('📝'); });
     this.go(DS.passPick[0].x, DS.passPick[0].y, { fx: 0, fy: -1 }).wait(0.15, 'reach', { status: 'Clipping the ticket to the rail' });
   }
   runFood(tk) {
-    tk.runner = this;
+    tk.runner = this; tk.tClaim = G.t;
     const sp = DS.passPick[tk.slot % DS.passPick.length];
     this.go(sp.x, sp.y, { fx: 0, fy: -1 }).wait(0.15, 'reach', { status: `Picking up the order for ${tk.party.table?.name || 'a table'}` }).do(() => {
-      D.pass.splice(D.pass.indexOf(tk), 1); this.carry = { tray: true };
+      drop(D.pass, tk); this.carry = { tray: true };
     });
     this.custom(() => { if (tk.party.table) this.plan.unshift({ type: 'go', x: tk.party.table.serve.x, y: tk.party.table.serve.y, fx: tk.party.table.serve.fx, fy: tk.party.table.serve.fy }); return true; });
     this.wait(0.3, 'reach', { status: 'Serving food' }).do(() => deliver(tk, this));
@@ -242,15 +249,18 @@ class Staff extends Person {
     const tk = D.tickets.find((t) => t.state === 'queued');
     if (!tk) {
       const r = Math.random();
-      if (r < 0.4) this.go(rnd(7.5, 9.5), 6.4, { fx: 0, fy: -1 }).wait(rnd(0.8, 1.6), 'sweep', { status: 'Scraping down the flat-top' });
-      else if (r < 0.7) this.go(STATIONS.prep[0].x, STATIONS.prep[0].y, { fx: 0, fy: -1 }).wait(rnd(1, 2), 'slice', { status: pick(['Prepping onions', 'Cracking eggs for the rush', 'Portioning hash browns', 'Making a batch of chili']) });
+      if (r < 0.55) this.go(rnd(7.5, 9.5), 6.4, { fx: 0, fy: -1 }).wait(rnd(0.8, 1.6), 'sweep', { status: 'Scraping down the flat-top' });
+      else if (r < 0.9) this.go(STATIONS.prep[0].x, STATIONS.prep[0].y, { fx: 0, fy: -1 }).wait(rnd(1, 2), 'slice', { status: pick(['Prepping onions', 'Cracking eggs for the rush', 'Portioning hash browns', 'Making a batch of chili']) });
       else this.go(DS.walkin.x, DS.walkin.y, { fx: 0, fy: -1 }).wait(rnd(0.5, 1), 'reach', { status: 'Grabbing stock from the walk-in' });
       return;
     }
     tk.state = 'cooking'; tk.cook = this; tk.tStart = G.t;
-    const st = tk.items[0][3];
-    const spot = pick(STATIONS[st] || STATIONS.grill);
-    const time = Math.max(...tk.items.map((i) => i[2])) * 0.8 + tk.items.length * 0.35;
+    // pie and soda are grabbed by the server out front; the line cooks the rest
+    const hot = tk.items.filter((i) => !FRONT.has(i[3]));
+    const st = hot[0][3];
+    const opts = STATIONS[st] || STATIONS.grill;
+    const spot = opts.reduce((a, b) => (Math.hypot(b.x - this.x, b.y - this.y) < Math.hypot(a.x - this.x, a.y - this.y) ? b : a));
+    const time = Math.max(...hot.map((i) => i[2])) * 0.8 + hot.length * 0.35;
     this.go(spot.x, spot.y, { fx: 0, fy: -1, staff: true });
     this.custom((me, dt, s) => {
       s.t = (s.t || 0) + (G.outage ? 0 : dt);
@@ -259,7 +269,8 @@ class Staff extends Person {
       if (!G.outage && vrand() < dt * 0.6) sfx('sizzle', spot.x, spot.y);
       return s.t >= time;
     });
-    const slot = D.pass.length % DS.passDrop.length;
+    let slot = 0;
+    DS.passDrop.forEach((d, i) => { if (Math.abs(d.x - spot.x) < Math.abs(DS.passDrop[slot].x - spot.x)) slot = i; });
     const drop = DS.passDrop[slot];
     this.go(drop.x, drop.y, { fx: 0, fy: 1, staff: true }).wait(0.15, 'reach', { status: 'Plating up' }).do(() => {
       tk.state = 'ready'; tk.slot = slot; tk.tReady = G.t; D.pass.push(tk);
@@ -268,6 +279,8 @@ class Staff extends Person {
     });
   }
   dish() {
+    const dirty = tables.filter((t) => t.dirty && !t.busser);
+    if (dirty.length && (D.dishes < 12 || dirty.length > 2)) return this.bus(dirty[0]);
     if (D.dishes > 0) {
       const sp = pick(DS.sink);
       this.go(sp.x, sp.y, { fx: 0, fy: -1, staff: true });
@@ -295,6 +308,8 @@ class Staff extends Person {
     }
     const reg = D.parties.find((q) => q.state === 'atRegister' && (!q.claimed || q.claimed === this || q.claimed.dead));
     if (reg) { reg.claimed = this; this.go(DS.register.x, DS.register.y, DS.register).wait(0.4, 'type', { status: 'Ringing up at the register' }).do(() => { settle(reg, this); reg.claimed = null; sfx('register', 17.5, 11); }); return; }
+    const plate = D.tickets.find((t) => t.state === 'ready' && !t.runner && G.t - t.tReady > 1.5);
+    if (plate && !D.parties.some((q) => q.state === 'waiting')) return this.runFood(plate);
     const chk = D.parties.find((q) => q.state === 'done' && (!q.claimed || q.claimed.dead) && G.t - q.tEat - q.eatFor > 2);
     if (chk && !D.parties.some((q) => q.state === 'waiting')) { chk.claimed = this; return this.check(chk); }
     if (chance(0.3)) { const dirty = tables.find((t) => t.dirty && !t.busser); if (dirty) return this.bus(dirty); }
@@ -318,6 +333,7 @@ function pickTable(p) {
 }
 const vrandSeedless = () => Math.random() * 0.4;
 function seatParty(p, t) {
+  if (t.party || t.dirty) { t = pickTable(p); if (!t) { p.claimed = null; return false; } }
   p.table = t; t.party = p; p.state = 'seating'; p.tSeat = G.t;
   const wait = G.t - p.tWait;
   D.today.waitSum += wait; D.today.waitN++;
@@ -347,23 +363,26 @@ function makeTicket(p, dessert = false) {
   }
   const tk = { id: uid(), party: p, items, state: 'queued', t0: G.t, dessert };
   D.tickets.push(tk);
+  if (items.every((i) => FRONT.has(i[3]))) { tk.state = 'ready'; tk.slot = DS.passPick.length - 1; tk.tReady = G.t; D.pass.push(tk); }
   p.ticket = tk;
   p.state = 'ordered'; p.tOrder = G.t;
-  p.bill = (p.bill || 0) + items.reduce((s, i) => s + i[1], 0) * D.priceMult + (p.coffee && !dessert ? p.size * 2.75 : 0);
+  p.bill = (p.bill || 0) + items.reduce((s, i) => s + i[1], 0) * D.priceMult + (p.coffee && !dessert ? p.size * 3.25 : 0);
   if (dessert) D.today.pies += items.filter((i) => i[3] === 'pie').length;
   for (const it of items) if (it[3] === 'pie') D.pies = Math.max(0, D.pies - 1);
 }
 function deliver(tk, server) {
   const p = tk.party;
   server.carry = null;
+  if (tk.state === 'delivered' || tk.runner !== server) return;
   tk.state = 'delivered'; tk.runner = null;
-  D.tickets.splice(D.tickets.indexOf(tk), 1);
+  drop(D.tickets, tk);
   if (p.state === 'gone' || !p.table) return;
   const wait = G.t - tk.t0;
   D.today.tkSum += wait; D.today.tkN++;
   if (wait > 14) p.mood -= Math.min(18, (wait - 14) * 1.5); else p.mood += 3;
   p.state = 'eating'; p.tEat = G.t; p.eatFor = (tk.dessert ? rnd(5, 9) : rnd(12, 26)) * (p.size === 1 ? 0.8 : 1);
   p.server = p.server || server;
+  if (!tk.dessert) p.checkDropped = true;
   for (const g of p.members) g.say(g.order?.[4] || '😋', 1.4);
   if (p.critic && !tk.dessert) p.leader.think('Hmm. Taking notes.', '📝');
 }
@@ -450,13 +469,18 @@ function updateParties(dt) {
         if (p.state === 'menus' && G.t - p.tMenu > rnd(2, 5)) { p.state = 'ready'; L.say('🙋', 1.5); }
         if (p.state === 'eating' && G.t - p.tEat > p.eatFor) {
           if (!p.ticket.dessert && chance(0.33)) { makeTicket(p, true); L.think('Can\'t say no to pie.', '🥧'); }
+          else if (p.checkDropped) { p.state = 'paying'; p.tCheck = G.t; L.say('🧾', 1.5); }
           else { p.state = 'done'; L.say('💳', 1.5); }
         }
-        if (p.state === 'paying' && p.payBy === 'cash' && !p.toRegister) {
+        if (p.state === 'paying' && !p.toRegister) {
           p.toRegister = true;
-          L.clearPlan();
-          if (L.seat) { L.seat.occupant = null; L.seat = null; }
-          L.seated = false;
+          for (const g of p.members) {
+            g.clearPlan();
+            if (g.seat) { g.seat.occupant = null; g.seat = null; }
+            g.seated = false;
+            if (g !== L) g.go(DS.inside.x + rnd(-0.8, 0.8), DS.inside.y - rnd(0.2, 1.2)).wait(30, 'idle', { status: `Waiting for ${L.name.split(' ')[0]} to pay` });
+          }
+          if (p.table) { p.table.party = null; p.table.dirty = Math.max(1, p.size); p.table = null; }
           L.go(DS.registerGuest.x, DS.registerGuest.y, DS.registerGuest).do(() => { p.state = 'atRegister'; p.tReg = G.t; });
         }
         if (['seated', 'ready', 'ordered', 'done'].includes(p.state)) { const waited = G.t - (p.state === 'seated' ? p.tSeated : p.state === 'ready' ? p.tMenu : p.state === 'ordered' ? p.tOrder : p.tEat + p.eatFor); if (waited > 8) p.mood -= dt * 1.2; }
@@ -502,7 +526,7 @@ export function buildRoster() {
     for (let i = 0; i < ns; i++) R.push({ role: 'server', start: (s + i * 10 + 1440) % 1440, end: (e + 1440) % 1440, shift: si, i });
     for (let i = 0; i < nc; i++) R.push({ role: 'cook', start: (s + 1440) % 1440, end: (e + 1440) % 1440, shift: si, i });
     if (!grave) R.push({ role: 'dish', start: (s + 30 + 1440) % 1440, end: (e + 1440) % 1440, shift: si, i: 0 });
-    if (si < 2 || (!hours24() && si === 2)) R.push({ role: 'host', start: (s + 30 + 1440) % 1440, end: (e - 30 + 1440) % 1440, shift: si, i: 0 });
+    if (si === 0 || (!hours24() && si === 2)) R.push({ role: 'host', start: (s + 30 + 1440) % 1440, end: (e - 30 + 1440) % 1440, shift: si, i: 0 });
   });
   for (const r of R) {
     const key = `${r.role}${r.shift}-${r.i}`;
@@ -549,7 +573,7 @@ G.hooks.onDwell = (v, dt) => {
   if (v.kind === 'garbage' && v.hold) { v.liftT += dt; if (v.liftT > 1.6) { v.hold = false; v.wait = 0; } }
   G.hooks.busDwell?.(v, dt);
 };
-G.hooks.alight = (x, y) => { if (openNow() && chance(0.1)) { spawnParty(chance(0.7) ? 'solo' : 'couple', { at: { x, y } }); return true; } return 'ped'; };
+G.hooks.alight = (x, y) => { if (openNow() && chance(0.06)) { spawnParty(chance(0.7) ? 'solo' : 'couple', { at: { x, y } }); return true; } return 'ped'; };
 
 function startDelivery(v) {
   v.unloading = true; v.hold = true; v.wait = 9999;
@@ -568,12 +592,12 @@ function startDelivery(v) {
 // ---------------------------------------------------------------- settings & events
 export const SETTINGS = [
   { key: 'hours', label: 'Opening hours', def: '0-24', options: [['0-24', 'Open 24 hours'], ['6-22', '6 AM – 10 PM'], ['6-15', 'Breakfast & lunch (6–3)']] },
-  { key: 'servers', label: 'Servers per shift', def: 2, hint: 'More servers: faster service, higher wages', options: [[1, '1'], [2, '2'], [3, '3'], [4, '4']] },
+  { key: 'servers', label: 'Servers per shift', def: 3, hint: 'More servers: faster service, higher wages', options: [[1, '1'], [2, '2'], [3, '3'], [4, '4']] },
   { key: 'cooks', label: 'Cooks per shift', def: 2, hint: 'More cooks: shorter ticket times', options: [[1, '1'], [2, '2'], [3, '3']] },
   { key: 'price', label: 'Menu prices', def: 100, hint: 'Cheaper: busier and better tips. Pricier: fewer guests', options: [[85, 'Bargain −15%'], [100, 'Normal'], [115, 'Upscale +15%'], [130, 'Fancy +30%']] },
   { key: 'special', label: "Today's special", def: 'Meatloaf Dinner', options: MENU.filter((m) => ['Meatloaf Dinner', 'Chicken & Waffles', 'Bowl of Chili', 'Buttermilk Pancakes', 'Patty Melt'].includes(m[0])).map((m) => [m[0], `${m[4]} ${m[0]}`]) },
 ];
-export const MANAGE_NOTE = 'Wages: servers $8/h plus tips, cooks $20/h, dish and host $15/h. Food cost is about 35% of sales. Watch ticket times and walkouts in the Diner tab.';
+export const MANAGE_NOTE = 'Wages: servers $8/h plus tips, cooks $20/h, dish and host $15/h. Food cost is about 32% of sales. Watch ticket times and walkouts in the Diner tab.';
 export function applySetting(key, v, initial) {
   if (key === 'hours') { const [a, b] = String(v).split('-').map(Number); D.hours = { open: a * 60, close: b * 60 }; DN.hours24 = hours24(); }
   else if (key === 'servers') D.servers = +v;
@@ -644,7 +668,7 @@ function updateLost() {
     const seat = kid.seat;
     if (s) { s.clearPlan(); s.go(kid.x + 0.5, kid.y + 0.3).wait(0.4, 'talk', { status: `Walking ${kid.name.split(' ')[0]} back to the table` }).do(() => { s.think('Come on, kiddo — let\'s get you back.', '🙂'); }); }
     kid.clearPlan();
-    kid.until(() => !s || dist(s.x, s.y, kid.x, kid.y) < 1.2 || G.t - lost.t > 6, 'idle', 8);
+    kid.until(() => !s || dist(s.x, s.y, kid.x, kid.y) < 1.2 || !lost || G.t - lost.t > 6, 'idle', 8);
     if (seat) kid.go(seat.x, seat.y, { fx: seat.fx, fy: seat.fy }).do(() => { kid.seat = seat; seat.occupant = kid; kid.seated = true; p.leader.think(`Stay in your seat, ${kid.name.split(' ')[0]}!`, '😮‍💨'); log(`💛 ${kid.name.split(' ')[0]} is back at the table.`, 'event'); moment({ agent: kid, title: `${kid.name.split(' ')[0]} is safely back at the table`, icon: '💛', weight: 2 }); lost = null; });
   }
 }
@@ -739,7 +763,7 @@ export function step(dt) {
   // watchdog: staff who left mid-task hand their tickets back
   for (const tk of D.tickets) {
     if (tk.state === 'cooking' && (!tk.cook || tk.cook.dead || G.t - tk.tStart > 45)) { tk.state = 'queued'; tk.cook = null; }
-    if (tk.runner && (tk.runner.dead || G.t - tk.tReady > 20)) { tk.runner.carry = null; tk.runner = null; if (!D.pass.includes(tk)) D.pass.push(tk); tk.tReady = G.t; }
+    if (tk.runner && (tk.runner.dead || G.t - tk.tClaim > 40)) { tk.runner.carry = null; tk.runner = null; if (!D.pass.includes(tk)) D.pass.push(tk); tk.tReady = G.t; }
   }
   for (const q of D.parties) if (q.claimed?.dead) q.claimed = null;
   for (const t of tables) if (t.busser?.dead || (t.busser && !t.dirty)) t.busser = null;
@@ -769,7 +793,7 @@ export function buildRecap(t, dayIdx, date) {
   if (t.critic) standouts.push({ icon: '📰', name: 'Food critic', why: t.critic });
   if (t.celeb) standouts.push({ icon: '🌟', name: t.celeb, why: 'stopped by for a bite' });
   if (t.grade) standouts.push({ icon: '📋', name: 'Health inspection', why: `grade ${t.grade}` });
-  const profit = t.revenue * 0.65 - (t.labor || 0);
+  const profit = t.revenue * 0.68 - (t.labor || 0);
   return {
     title: `Lucky Star Diner — ${date.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}`,
     kicker: `Day ${dayIdx + 1} recap`,
@@ -799,16 +823,22 @@ function warm() {
   }
   if (!openNow()) return;
   const busy = RATE[Math.floor(G.minute / 60)];
-  const n = Math.round(tables.length * clamp(busy * 0.8, 0.1, 0.85));
+  const n = Math.round(tables.length * clamp(busy * 5, 0.1, 0.75));
   for (const t of tables.slice().sort(() => Math.random() - 0.5).slice(0, n)) {
     const kind = t.kind === 'counter' ? 'solo' : t.cap === 4 ? pick(['family', 'friends', 'couple']) : 'couple';
     const p = newParty(kind);
     p.size = Math.min(p.size, t.cap);
     for (let i = 0; i < p.size; i++) { const s = t.seats[i]; const g = makeMember(p, i, s.x, s.y); g.indoor = true; g.seat = s; s.occupant = g; g.seated = true; g.setFace(s.fx, s.fy); p.members.push(g); addAgent(g); }
     p.leader = p.members[0]; p.table = t; t.party = p; p.tWait = G.t - 2; p.tSeated = G.t - rnd(1, 15);
-    const st = pick(['menus', 'ordered', 'eating', 'eating', 'done']);
-    if (st === 'menus') { p.state = 'menus'; p.tMenu = G.t; }
-    else { makeTicket(p); if (st === 'eating' || st === 'done') { const tk = p.ticket; D.tickets.splice(D.tickets.indexOf(tk), 1); p.state = st; p.tEat = G.t - rnd(2, 10); p.eatFor = rnd(10, 22); } }
+    const st = pick(['menus', 'ordered', 'eating', 'eating', 'eating']);
+    p.server = pick(G.agents.filter((a) => a.role === 'server')) || null;
+    if (st === 'menus') { p.state = 'menus'; p.tMenu = G.t - rnd(0, 2); }
+    else {
+      makeTicket(p);
+      const tk = p.ticket;
+      if (st === 'ordered') { tk.t0 = p.tOrder = G.t - rnd(0, 6); }
+      else { drop(D.tickets, tk); p.state = 'eating'; p.checkDropped = true; p.eatFor = rnd(10, 22); p.tEat = G.t - rnd(0, p.eatFor); }
+    }
   }
   for (const t of tables) if (!t.party && chance(0.2)) t.dirty = 2;
 }

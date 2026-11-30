@@ -194,7 +194,7 @@ function updateLost(dt) {
     parent.until(() => lost?.phase === 'found', 'idle', 20, { status: `Hurrying to meet ${kid.name.split(' ')[0]}` });
   }
   if (lost.phase === 'meet' && dist(parent.x, parent.y, 17.8, 20.8) < 0.6 && lost.helper && dist(lost.helper.x, lost.helper.y, 16.8, 20.6) < 0.8) reunite();
-  if (G.t - lost.t > 25) reunite();
+  if (lost && G.t - lost.t > 25) reunite();
 }
 function reunite() {
   const { parent, kid, helper } = lost;
